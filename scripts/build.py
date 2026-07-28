@@ -252,6 +252,9 @@ def meal_cell(recipes, slug, note=None):
 
 def week_sheet(w, recipes):
     n = w["week"]
+    pdf_name = f"week-{n:02d}.pdf"
+    pdf_btn = (f'\n    <a class="btn" href="{pdf_name}">Download PDF</a>'
+               if (ROOT / "weeks" / f"week-{n:02d}" / pdf_name).exists() else "")
     chips = "".join(
         f'<div class="chip"><span class="n">{t["value"]}</span><span class="l">{t["label"]}</span></div>'
         for t in w["targets"]
@@ -290,7 +293,7 @@ def week_sheet(w, recipes):
   <div class="noprint-actions">
     <a class="btn" href="grocery.html">Grocery list</a>
     <a class="btn" href="../../recipes/index.html">All recipes</a>
-    <a class="btn" href="javascript:window.print()">Print this sheet</a>
+    <a class="btn" href="javascript:window.print()">Print this sheet</a>{pdf_btn}
   </div>
   <header>
     <h1>Week {n}</h1>
@@ -350,6 +353,10 @@ def week_grocery(w):
 
 def landing(weeks, recipes):
     latest = weeks[-1]
+    _ln = latest["week"]
+    _pn = f"week-{_ln:02d}.pdf"
+    latest_pdf = (f'\n      <a class="btn" href="weeks/week-{_ln:02d}/{_pn}">Download PDF</a>'
+                  if (ROOT / "weeks" / f"week-{_ln:02d}" / _pn).exists() else "")
     cards = []
     for w in reversed(weeks):
         n = w["week"]
@@ -371,7 +378,7 @@ def landing(weeks, recipes):
     <div class="noprint-actions">
       <a class="btn" href="weeks/week-{latest['week']:02d}/index.html">Week {latest['week']} sheet</a>
       <a class="btn" href="weeks/week-{latest['week']:02d}/grocery.html">Grocery list</a>
-      <a class="btn" href="recipes/index.html">All recipes</a>
+      <a class="btn" href="recipes/index.html">All recipes</a>{latest_pdf}
     </div>
   </div>
 

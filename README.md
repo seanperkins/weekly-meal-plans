@@ -144,11 +144,29 @@ there is no `macros` field to get out of sync.
 
 ---
 
-## Printing
+## Printing and PDFs
 
 Every week sheet is laid out to fit one Letter page. Open the sheet and print;
 navigation and buttons are hidden automatically. Turn on "Background graphics"
 if you want the shaded panels.
+
+To generate a PDF instead:
+
+```sh
+scripts/pdf.sh          # newest week
+scripts/pdf.sh 2        # a specific week
+scripts/pdf.sh 2 --open # render and open it
+```
+
+It writes `weeks/week-NN/week-NN.pdf`, verifies the result is genuinely one page,
+and rebuilds the HTML so the sheet's "Download PDF" button appears. **Commit the
+PDF** — the published sheet links to it.
+
+The script uses a throwaway Chrome profile and reaps strays from interrupted
+runs, because a leftover headless Chrome holds the profile lock and makes every
+later run hang. If it warns that the output ran to two pages, either trim the
+panel text in that week's JSON or adjust the `@media print` block in
+`assets/style.css` — the font sizes there are tuned to just fit.
 
 ---
 
