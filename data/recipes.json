@@ -4,340 +4,610 @@
     "name": "Protein Overnight Oats",
     "category": "Breakfast",
     "time": "5 min + overnight",
-    "macros": {
-      "kcal": 620,
-      "protein": 45,
-      "carb": 66,
-      "fat": 21,
-      "fiber": 14,
-      "satfat": 3
-    },
-    "ingredients": [
-      "¾ cup rolled oats",
-      "1 scoop whey or soy protein isolate",
-      "1 cup unsweetened soy milk",
-      "1 tbsp ground flaxseed",
-      "1 cup mixed berries",
-      "½ oz walnuts, chopped",
-      "Cinnamon"
+    "qty": [
+      {
+        "ref": "oats-dry",
+        "g": 60,
+        "display": "¾ cup rolled oats (60 g)"
+      },
+      {
+        "ref": "whey-isolate",
+        "g": 30,
+        "display": "1 scoop whey or soy protein isolate (30 g)"
+      },
+      {
+        "ref": "soy-milk-unsweetened",
+        "g": 243,
+        "display": "1 cup unsweetened soy milk"
+      },
+      {
+        "ref": "flaxseed-ground",
+        "g": 7,
+        "display": "1 tbsp ground flaxseed"
+      },
+      {
+        "ref": "berries-mixed",
+        "g": 145,
+        "display": "1 cup mixed berries"
+      },
+      {
+        "ref": "walnuts",
+        "g": 14,
+        "display": "½ oz walnuts, chopped"
+      }
     ],
     "method": [
       "Stir oats, protein powder, soy milk and flax in a jar the night before. Refrigerate.",
-      "In the morning top with berries and walnuts. Add a splash more soy milk if it's too thick."
+      "In the morning top with berries and walnuts. Add a splash more soy milk if it's too thick.",
+      "Cinnamon to taste."
     ],
-    "note": "Oats are here for beta-glucan, a soluble fibre that lowers LDL cholesterol — this is a functional ingredient, not filler. Soy milk rather than dairy adds soy protein, which independently helps the lipid profile."
+    "note": "Oats are here for beta-glucan, a soluble fibre with an authorised LDL-lowering health claim at about 3 g/day. This serving supplies roughly 2.4 g, so treat it as a contributor rather than the whole dose. Soy milk rather than dairy adds soy protein, which modestly helps the lipid profile at higher intakes."
   },
   "savory-cottage-cheese-scramble": {
     "code": "B2",
     "name": "Savory Cottage Cheese Scramble",
     "category": "Breakfast",
     "time": "10 min",
-    "macros": {
-      "kcal": 520,
-      "protein": 51,
-      "carb": 39,
-      "fat": 17,
-      "fiber": 9,
-      "satfat": 6
-    },
-    "ingredients": [
-      "2 whole eggs + 3 egg whites",
-      "¾ cup low-fat cottage cheese",
-      "2 cups spinach",
-      "1 tsp olive oil",
-      "1 slice sprouted-grain bread",
-      "1 cup berries on the side",
-      "Black pepper, chili flakes"
+    "qty": [
+      {
+        "ref": "egg-whole",
+        "g": 50,
+        "display": "1 whole egg"
+      },
+      {
+        "ref": "egg-white",
+        "g": 132,
+        "display": "4 egg whites"
+      },
+      {
+        "ref": "cottage-cheese-lowfat",
+        "g": 170,
+        "display": "¾ cup low-fat cottage cheese"
+      },
+      {
+        "ref": "spinach-raw",
+        "g": 60,
+        "display": "2 cups spinach"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 4.5,
+        "display": "1 tsp olive oil"
+      },
+      {
+        "ref": "bread-sprouted",
+        "g": 34,
+        "display": "1 slice sprouted-grain bread"
+      },
+      {
+        "ref": "berries-mixed",
+        "g": 145,
+        "display": "1 cup berries on the side"
+      }
     ],
     "method": [
       "Wilt spinach in the oil over medium heat.",
-      "Beat eggs and whites, pour in, scramble soft.",
+      "Beat eggs and whites, pour in, scramble gently until set — the FDA endpoint for egg dishes is firm curds throughout (160°F), not glossy or runny.",
       "Off the heat, fold in the cottage cheese so it stays creamy rather than weeping.",
-      "Toast the bread. Berries alongside."
+      "Toast the bread. Berries alongside. Black pepper and chili flakes."
     ],
-    "note": "The day's saturated-fat peak at 6 g. On a day that also has the egg snack, drop to 1 whole egg and 4 whites to stay inside budget."
+    "variantNote": "**One yolk, four whites** is the default here, not a variant. Two whole eggs adds about 1.6 g saturated fat, which is most of a day's headroom — do it on a day whose dinner is lean (the chana masala or the Tuscan chicken).",
+    "note": "Almost all the saturated fat in eggs is in the yolk, about 1.6 g each. Whites are essentially free protein, so the one-yolk build keeps the flavour and texture while leaving room elsewhere in the day."
   },
   "low-appetite-shake": {
     "code": "B3",
     "name": "Low-Appetite Shake",
     "category": "Breakfast",
     "time": "3 min",
-    "macros": {
-      "kcal": 470,
-      "protein": 50,
-      "carb": 30,
-      "fat": 17,
-      "fiber": 10,
-      "satfat": 3
-    },
-    "ingredients": [
-      "1½ scoops whey isolate",
-      "1 cup unsweetened soy milk + ½ cup water",
-      "1 cup frozen mixed berries",
-      "1 tbsp chia seeds",
-      "1 tbsp natural peanut butter",
-      "Large handful spinach"
+    "qty": [
+      {
+        "ref": "whey-isolate",
+        "g": 45,
+        "display": "1½ scoops whey isolate (45 g)"
+      },
+      {
+        "ref": "soy-milk-unsweetened",
+        "g": 243,
+        "display": "1 cup unsweetened soy milk"
+      },
+      {
+        "ref": "berries-mixed",
+        "g": 145,
+        "display": "1 cup frozen mixed berries"
+      },
+      {
+        "ref": "chia-seeds",
+        "g": 12,
+        "display": "1 tbsp chia seeds"
+      },
+      {
+        "ref": "peanut-butter",
+        "g": 16,
+        "display": "1 tbsp natural peanut butter"
+      },
+      {
+        "ref": "spinach-raw",
+        "g": 30,
+        "display": "Large handful spinach"
+      }
     ],
     "method": [
-      "Blend everything until smooth.",
+      "Blend everything until smooth, with ½ cup water to loosen.",
       "Drink over 20–30 minutes rather than in one go — sipping is far better tolerated on low-appetite days."
     ],
-    "note": "A backup for mornings when a full breakfast is a struggle. Hits 50 g protein in a glass."
+    "note": "A backup for mornings when a full breakfast is a struggle."
   },
   "chicken-chickpea-chopped-salad": {
     "code": "L1",
     "name": "Chicken & Chickpea Chopped Salad",
     "category": "Lunch",
     "time": "10 min",
-    "macros": {
-      "kcal": 630,
-      "protein": 53,
-      "carb": 45,
-      "fat": 27,
-      "fiber": 14,
-      "satfat": 5
-    },
-    "ingredients": [
-      "5 oz grilled chicken breast, sliced (from prep day)",
-      "¾ cup chickpeas, rinsed well",
-      "3 cups mixed greens or romaine",
-      "1 cup cherry tomatoes, halved",
-      "1 cup cucumber, diced",
-      "¼ avocado",
-      "Dressing: 1 tbsp extra-virgin olive oil, juice of ½ lemon, 1 tsp Dijon, garlic, oregano"
+    "qty": [
+      {
+        "ref": "chicken-breast-cooked",
+        "g": 125,
+        "display": "4½ oz cooked chicken breast, sliced (from prep day — about 6 oz raw)"
+      },
+      {
+        "ref": "chickpeas-canned",
+        "g": 130,
+        "display": "¾ cup chickpeas, rinsed well"
+      },
+      {
+        "ref": "romaine-raw",
+        "g": 141,
+        "display": "3 cups mixed greens or romaine"
+      },
+      {
+        "ref": "cherry-tomatoes",
+        "g": 149,
+        "display": "1 cup cherry tomatoes, halved"
+      },
+      {
+        "ref": "cucumber",
+        "g": 133,
+        "display": "1 cup cucumber, diced"
+      },
+      {
+        "ref": "avocado",
+        "g": 50,
+        "display": "¼ avocado"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 13.5,
+        "display": "1 tbsp extra-virgin olive oil"
+      },
+      {
+        "ref": "lemon-juice",
+        "g": 15,
+        "display": "Juice of ½ lemon"
+      },
+      {
+        "ref": "mustard-dijon",
+        "g": 5,
+        "display": "1 tsp Dijon, garlic, oregano"
+      }
     ],
     "method": [
-      "Chop everything small — a chopped salad gets eaten, a bowl of whole leaves doesn't, which matters when appetite is low.",
+      "Chop everything small — a chopped salad gets eaten, a bowl of whole leaves doesn't.",
       "Shake the dressing in a jar and toss through."
     ],
-    "note": "Rinsing canned chickpeas removes roughly 40% of their sodium."
+    "note": "Rinsing canned chickpeas removes roughly 40% of their sodium — draining alone gets you about 36%, draining plus a rinse about 41%. The chicken here is a **cooked** weight, taken from the prep-day batch."
   },
   "lentil-tuna-power-bowl": {
     "code": "L2",
     "name": "Lentil & Tuna Power Bowl",
     "category": "Lunch",
     "time": "10 min",
-    "macros": {
-      "kcal": 470,
-      "protein": 45,
-      "carb": 42,
-      "fat": 15,
-      "fiber": 17,
-      "satfat": 2
-    },
-    "ingredients": [
-      "¾ cup cooked green or brown lentils",
-      "1 can (5 oz drained) tuna in water",
-      "1 cup roasted broccoli",
-      "¼ red onion, thinly sliced",
-      "Handful parsley, chopped",
-      "1 tbsp olive oil, red wine vinegar, lemon, black pepper"
+    "qty": [
+      {
+        "ref": "lentils-cooked",
+        "g": 149,
+        "display": "¾ cup cooked green or brown lentils"
+      },
+      {
+        "ref": "tuna-water-drained",
+        "g": 112,
+        "display": "1 can tuna in water (about 4 oz drained)"
+      },
+      {
+        "ref": "broccoli-raw",
+        "g": 91,
+        "display": "1 cup roasted broccoli"
+      },
+      {
+        "ref": "red-onion",
+        "g": 30,
+        "display": "¼ red onion, thinly sliced"
+      },
+      {
+        "ref": "parsley",
+        "g": 8,
+        "display": "Handful parsley, chopped"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 13.5,
+        "display": "1 tbsp olive oil"
+      },
+      {
+        "ref": "vinegar",
+        "g": 15,
+        "display": "Red wine vinegar, lemon, black pepper"
+      }
     ],
     "method": [
       "Fork the tuna through the lentils.",
       "Add everything else and toss. Good cold, so it travels."
     ],
-    "note": "Highest fibre-per-calorie meal in the plan and the lowest saturated fat."
+    "note": "The highest fibre-per-calorie meal in the rotation, and among the lowest in saturated fat."
   },
   "crispy-sesame-tofu-bowl": {
     "code": "L3",
     "name": "Crispy Sesame Tofu & Edamame Bowl",
     "category": "Lunch",
     "time": "30 min",
-    "macros": {
-      "kcal": 620,
-      "protein": 48,
-      "carb": 48,
-      "fat": 28,
-      "fiber": 16,
-      "satfat": 4
-    },
-    "ingredients": [
-      "6 oz extra-firm tofu, pressed and cubed",
-      "1 tbsp cornstarch, ½ tsp garlic powder",
-      "½ cup cooked quinoa",
-      "¾ cup shelled edamame",
-      "2 cups kale, stems removed, torn",
-      "Dressing: 1 tbsp tahini, lemon juice, 1 tsp toasted sesame oil, warm water to thin"
+    "qty": [
+      {
+        "ref": "tofu-extra-firm",
+        "g": 160,
+        "display": "5½ oz extra-firm tofu, pressed and cubed"
+      },
+      {
+        "ref": "cornstarch",
+        "g": 8,
+        "display": "1 tbsp cornstarch, ½ tsp garlic powder"
+      },
+      {
+        "ref": "neutral-oil",
+        "g": 9,
+        "display": "2 tsp neutral oil, for tossing the coated tofu"
+      },
+      {
+        "ref": "quinoa-cooked",
+        "g": 92,
+        "display": "½ cup cooked quinoa"
+      },
+      {
+        "ref": "edamame-shelled",
+        "g": 116,
+        "display": "¾ cup shelled edamame"
+      },
+      {
+        "ref": "kale-raw",
+        "g": 134,
+        "display": "2 cups kale, stems removed, torn"
+      },
+      {
+        "ref": "tahini",
+        "g": 12,
+        "display": "2 tsp tahini"
+      },
+      {
+        "ref": "sesame-oil",
+        "g": 4.5,
+        "display": "1 tsp toasted sesame oil, lemon juice, warm water to thin"
+      },
+      {
+        "ref": "egg-whole",
+        "g": 50,
+        "display": "1 hard-boiled egg, quartered, + 2 hard-boiled whites"
+      },
+      {
+        "ref": "egg-white",
+        "g": 66,
+        "display": "2 extra egg whites, chopped in"
+      }
     ],
     "method": [
       "Press the tofu 15 minutes, cube, then toss in the cornstarch and garlic powder until evenly dusted.",
+      "Toss the coated cubes in 1 tbsp neutral oil before they go on the tray. This step is not optional — cornstarch needs fat to brown and crisp; baked dry it dehydrates into a chalky white powder.",
       "Bake at 425°F for 25 minutes, flipping once.",
       "Massage the kale with lemon juice for 30 seconds until tender.",
-      "Assemble and dress.",
-      "Optional: add 2 hard-boiled eggs, quartered, to bring the bowl to 61 g protein."
+      "Assemble, dress, and top with the quartered eggs."
     ],
-    "note": "The cornstarch is what makes baked tofu genuinely crisp instead of rubbery — it's the difference between liking this and tolerating it. Tofu plus edamame plus the breakfast soy milk keeps soy protein near 35 g/day."
+    "note": "The oil toss is what makes this work — cornstarch needs fat to brown and crisp; baked dry it dehydrates into a chalky white powder. One yolk plus two extra whites keeps the protein and drops the saturated fat, which matters because this bowl shares a day with the salmon. The eggs are part of the base recipe, not an optional extra — the week's totals assume them."
   },
   "turkey-black-bean-chili": {
     "code": "D2 / L4",
     "name": "Turkey & Black Bean Chili",
     "category": "Dinner",
     "time": "60 min · makes 4 servings",
-    "macros": {
-      "kcal": 510,
-      "protein": 47,
-      "carb": 48,
-      "fat": 15,
-      "fiber": 15,
-      "satfat": 4
-    },
-    "ingredients": [
-      "1¼ lb 93% lean ground turkey",
-      "3 cups black beans, rinsed (two cans)",
-      "1 can (28 oz) no-salt-added crushed tomatoes",
-      "1 large onion, 1 red pepper, 1 green pepper, diced",
-      "4 cloves garlic",
-      "2 tbsp chili powder, 1 tbsp cumin, 1 tsp smoked paprika, ½ tsp cayenne, 1 tsp oregano",
-      "1 tbsp olive oil, 1 cup low-sodium chicken broth",
-      "1 tbsp cocoa powder"
+    "servings": 4,
+    "qty": [
+      {
+        "ref": "turkey-93-raw",
+        "g": 567,
+        "display": "1¼ lb 93% lean ground turkey"
+      },
+      {
+        "ref": "black-beans-canned",
+        "g": 510,
+        "display": "3 cups black beans, rinsed (two cans)"
+      },
+      {
+        "ref": "tomatoes-crushed",
+        "g": 794,
+        "display": "1 can (28 oz) no-salt-added crushed tomatoes"
+      },
+      {
+        "ref": "onion",
+        "g": 110,
+        "display": "1 large onion, diced"
+      },
+      {
+        "ref": "cherry-tomatoes",
+        "g": 240,
+        "display": "1 red pepper + 1 green pepper, diced"
+      },
+      {
+        "ref": "garlic",
+        "g": 12,
+        "display": "4 cloves garlic"
+      },
+      {
+        "ref": "spices-dry",
+        "g": 20,
+        "display": "2 tbsp chili powder, 1 tbsp cumin, 1 tsp smoked paprika, ½ tsp cayenne, 1 tsp oregano"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 13.5,
+        "display": "1 tbsp olive oil"
+      },
+      {
+        "ref": "chicken-broth",
+        "g": 240,
+        "display": "1 cup low-sodium chicken broth"
+      },
+      {
+        "ref": "cocoa-powder",
+        "g": 5,
+        "display": "1 tbsp cocoa powder"
+      }
     ],
     "method": [
       "Brown the turkey in the oil, breaking it up. Remove.",
       "Soften onion and peppers 6–8 minutes, add garlic and all spices, cook 1 minute until fragrant.",
       "Return turkey, add tomatoes, beans, broth and cocoa.",
-      "Simmer uncovered 35–45 minutes. Divide into four containers."
+      "Simmer uncovered 35–45 minutes.",
+      "Divide into four containers and refrigerate within two hours."
     ],
-    "note": "The cocoa sounds odd and adds real depth. Use no-salt-added tomatoes and rinse the beans — that's most of the difference between this and a 1,400 mg sodium bowl. Reheats as lunch with 2 tbsp Greek yogurt instead of sour cream."
+    "note": "The cocoa sounds odd and adds real depth. No-salt-added tomatoes plus rinsed beans is most of the difference between this and a 1,400 mg sodium bowl. **Makes four servings; the week uses two (Mon and Thu lunch) — freeze the other two or carry them into next week.** Reheats with 2 tbsp Greek yogurt instead of sour cream."
   },
   "slow-roasted-salmon": {
     "code": "D1",
     "name": "Slow-Roasted Salmon with Barley & Broccoli",
     "category": "Dinner",
-    "time": "30 min",
-    "macros": {
-      "kcal": 550,
-      "protein": 41,
-      "carb": 40,
-      "fat": 22,
-      "fiber": 12,
-      "satfat": 4
-    },
-    "ingredients": [
-      "5 oz salmon fillet, skin on",
-      "¾ cup cooked pearl barley",
-      "1½ cups broccoli florets",
-      "1 tsp olive oil, lemon, garlic, dill, black pepper"
+    "time": "35 min",
+    "qty": [
+      {
+        "ref": "salmon-atlantic-raw",
+        "g": 150,
+        "display": "5¼ oz salmon fillet, skin on (raw weight)"
+      },
+      {
+        "ref": "barley-cooked",
+        "g": 118,
+        "display": "¾ cup cooked pearl barley"
+      },
+      {
+        "ref": "broccoli-raw",
+        "g": 182,
+        "display": "2 cups broccoli florets"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 4.5,
+        "display": "1 tsp olive oil, lemon, garlic, dill, black pepper"
+      }
     ],
     "method": [
-      "Heat oven to 275°F. Salmon on a lined tray, brushed with a little oil, salt, pepper.",
-      "Roast 20–25 minutes until it just flakes.",
-      "Meanwhile roast the broccoli separately at 425°F for 18 minutes until the edges char.",
+      "Roast the broccoli first: 425°F for 18 minutes until the edges char. Remove it, then drop the oven to 275°F — it takes about 10 minutes to fall, and the door propped open speeds it up.",
+      "Salmon on a lined tray, brushed with a little oil, salt, pepper.",
+      "Roast 20–25 minutes, until the thickest part reaches 145°F, or 125°F if you want it silky and restaurant-style.",
       "Serve over barley with lemon."
     ],
-    "note": "Low and slow keeps the salmon silky and is much harder to overcook than a hot oven. About 3.5 g EPA+DHA — this single meal is most of the week's omega-3 target."
+    "note": "One oven, two temperatures, so the broccoli goes first — a 425°F roast and a 275°F roast cannot run at the same time. Slow-roasting keeps salmon silky and is much harder to overcook. **145°F is the FDA doneness target**; many cooks pull salmon nearer 125°F, which is mainstream practice but worth knowing you are choosing. Take it to 145°F if you are pregnant, elderly or immunocompromised. About 2.4 g EPA+DHA from farmed Atlantic — the largest single omega-3 contribution of the week."
   },
   "sheet-pan-chicken": {
     "code": "D3",
     "name": "Sheet-Pan Chicken, Sweet Potato & Brussels",
     "category": "Dinner",
     "time": "40 min",
-    "macros": {
-      "kcal": 575,
-      "protein": 53,
-      "carb": 55,
-      "fat": 20,
-      "fiber": 12,
-      "satfat": 5
-    },
-    "ingredients": [
-      "6 oz boneless skinless chicken thighs",
-      "1 medium sweet potato (~150 g), cubed",
-      "2 cups Brussels sprouts, halved",
-      "2 tsp olive oil, smoked paprika, garlic powder, thyme, black pepper"
+    "qty": [
+      {
+        "ref": "chicken-thigh-raw",
+        "g": 200,
+        "display": "7 oz boneless skinless chicken thighs (raw weight)"
+      },
+      {
+        "ref": "sweet-potato-raw",
+        "g": 150,
+        "display": "1 medium sweet potato, cubed"
+      },
+      {
+        "ref": "brussels-raw",
+        "g": 176,
+        "display": "2 cups Brussels sprouts, halved"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 9,
+        "display": "2 tsp olive oil, smoked paprika, garlic powder, thyme, black pepper"
+      }
     ],
     "method": [
-      "425°F. Toss sweet potato and Brussels in 1 tsp oil and spices, spread on a tray, roast 15 minutes.",
-      "Push aside, add chicken tossed in the remaining oil, roast 20 more minutes.",
-      "Brussels should be dark at the edges."
+      "425°F. Toss the sweet potato in 1 tsp oil and spices, spread on a tray, roast 12 minutes.",
+      "Add the chicken tossed in the remaining oil and the halved Brussels, cut-side down. Roast 20 minutes more.",
+      "The chicken is done when the thickest thigh reaches 165°F — check it rather than trusting the clock, since thigh thickness varies. The Brussels want about 20 minutes total; any longer and they go bitter and black."
     ],
-    "note": "Skinless thighs, not skin-on — the skin roughly doubles the saturated fat."
+    "note": "The Brussels go in with the chicken, not at the start — 35 minutes at 425°F overshoots them badly. Skinless thighs, not skin-on: on a raw-weight basis the skin roughly doubles the saturated fat."
   },
   "tuscan-chicken-white-beans": {
     "code": "D4",
     "name": "Tuscan Chicken with White Beans & Greens",
     "category": "Dinner",
     "time": "20 min",
-    "macros": {
-      "kcal": 610,
-      "protein": 59,
-      "carb": 45,
-      "fat": 20,
-      "fiber": 12,
-      "satfat": 3
-    },
-    "ingredients": [
-      "5 oz chicken breast, cut into cutlets",
-      "¾ cup cannellini beans, rinsed",
-      "3 cups spinach or Swiss chard",
-      "1 cup cherry tomatoes",
-      "1 tbsp olive oil, 4 cloves garlic sliced, rosemary, chili flakes, lemon"
+    "qty": [
+      {
+        "ref": "chicken-breast-raw",
+        "g": 200,
+        "display": "7 oz chicken breast (raw weight), cut into cutlets"
+      },
+      {
+        "ref": "cannellini-canned",
+        "g": 130,
+        "display": "¾ cup cannellini beans, rinsed"
+      },
+      {
+        "ref": "spinach-raw",
+        "g": 90,
+        "display": "3 cups spinach or Swiss chard"
+      },
+      {
+        "ref": "cherry-tomatoes",
+        "g": 149,
+        "display": "1 cup cherry tomatoes"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 13.5,
+        "display": "1 tbsp olive oil, 4 cloves garlic sliced, rosemary, chili flakes, lemon"
+      }
     ],
     "method": [
       "Halve the breast horizontally into two thin cutlets — they cook in a third the time and stay juicy where a thick breast dries out.",
-      "Salt, sear hard in half the oil, 3 minutes a side to an internal 165°F, then rest.",
+      "Salt, sear hard in half the oil, about 3 minutes a side, until the thickest point reaches 165°F. Rest.",
       "In the same pan, soften garlic and rosemary in the remaining oil, burst the tomatoes, warm the beans through, wilt the greens off the heat.",
       "Slice the chicken back in with the resting juices. Lemon over the top."
     ],
-    "note": "Alternate: 8 oz cod or halibut, seared the same way — 560 kcal, 56 g protein, 2.5 g sat fat."
+    "note": "Alternate: 8 oz raw cod or halibut, seared the same way, lands about 10 g lower in protein."
   },
   "tofu-makhani": {
     "code": "D5",
     "name": "Tofu Makhani with Chickpeas",
     "category": "Dinner",
     "time": "45 min",
-    "macros": {
-      "kcal": 760,
-      "protein": 50,
-      "carb": 70,
-      "fat": 30,
-      "fiber": 14,
-      "satfat": 5.8
-    },
-    "ingredients": [
-      "8 oz extra-firm tofu, pressed 15 min and cubed",
-      "¾ cup chickpeas, rinsed",
-      "1½ cups crushed tomatoes",
-      "1 onion finely diced · 4 cloves garlic · 1 tbsp grated ginger",
-      "1 tbsp raw cashews",
-      "1 tsp ghee · 1 tsp neutral oil",
-      "1 tsp garam masala · 1 tsp ground cumin · ½ tsp turmeric · ½ tsp Kashmiri chili powder",
-      "1 tsp kasoori methi (dried fenugreek leaves)",
-      "1 tsp honey · 2 tbsp nonfat Greek yogurt to finish",
-      "½ cup cooked brown rice"
+    "qty": [
+      {
+        "ref": "tofu-extra-firm",
+        "g": 200,
+        "display": "7 oz extra-firm tofu, pressed 15 min and cubed"
+      },
+      {
+        "ref": "chickpeas-canned",
+        "g": 130,
+        "display": "¾ cup chickpeas, rinsed"
+      },
+      {
+        "ref": "tomatoes-crushed",
+        "g": 368,
+        "display": "1½ cups crushed tomatoes"
+      },
+      {
+        "ref": "onion",
+        "g": 110,
+        "display": "1 onion, finely diced"
+      },
+      {
+        "ref": "garlic",
+        "g": 12,
+        "display": "4 cloves garlic"
+      },
+      {
+        "ref": "ginger",
+        "g": 6,
+        "display": "1 tbsp grated ginger"
+      },
+      {
+        "ref": "cashews-raw",
+        "g": 9,
+        "display": "1 tbsp raw cashews"
+      },
+      {
+        "ref": "ghee",
+        "g": 3,
+        "display": "¾ tsp ghee"
+      },
+      {
+        "ref": "neutral-oil",
+        "g": 4.5,
+        "display": "1 tsp neutral oil"
+      },
+      {
+        "ref": "spices-dry",
+        "g": 6,
+        "display": "1 tsp garam masala · 1 tsp ground cumin · ½ tsp turmeric · ½ tsp Kashmiri chili · 1 tsp kasoori methi"
+      },
+      {
+        "ref": "honey",
+        "g": 7,
+        "display": "1 tsp honey"
+      },
+      {
+        "ref": "greek-yogurt-nonfat",
+        "g": 30,
+        "display": "2 tbsp nonfat Greek yogurt to finish"
+      },
+      {
+        "ref": "brown-rice-cooked",
+        "g": 80,
+        "display": "⅓ cup cooked brown rice"
+      }
     ],
     "method": [
-      "Press and sear the tofu cubes until golden on several sides; set aside.",
-      "Soften the onion in the oil 8 minutes, add ginger and garlic 1 minute, then the dry spices 30 seconds until they smell toasted.",
-      "Add tomatoes and the cashews, simmer 15 minutes, then blend the sauce smooth.",
+      "Press and sear the tofu cubes in the neutral oil until golden on several sides; set aside.",
+      "Soften the onion 8 minutes, add ginger and garlic 1 minute, then the dry spices 30 seconds until they smell toasted.",
+      "Add tomatoes and the cashews, simmer 15 minutes.",
+      "Let the sauce cool for a few minutes, then blend it smooth — vent the lid or use an immersion blender, because sealed hot liquid builds steam pressure and can blow the top off.",
       "Return to the pan with the ghee and honey, fold in tofu and chickpeas, simmer 5 minutes.",
       "Off the heat, crush the kasoori methi between your palms over the top and swirl in the yogurt."
     ],
-    "note": "Three things replace what butter and cream normally do: blending the tomato-cashew base for body, 1 tsp of ghee stirred in at the end for the butter aroma, and kasoori methi — the flavour most people can't place in restaurant makhani. Result is 5.8 g saturated fat against 25–40 g in a restaurant portion. For real paneer, swap 2 oz paneer for 2 oz of the tofu; adds ~6 g sat fat."
+    "note": "Three things replace what butter and cream normally do: blending the tomato-cashew base for body, 1 tsp of ghee stirred in at the end for the butter aroma, and kasoori methi — the flavour most people can't place in restaurant makhani. A restaurant portion typically runs 15–30 g saturated fat; this lands near 6. Swapping 2 oz paneer for 2 oz of the tofu adds roughly 8.5 g saturated fat, which would put the day over budget — keep it occasional."
   },
   "seared-trout-white-beans": {
     "code": "D6",
     "name": "Pan-Seared Trout with Lemon-Caper White Beans",
     "category": "Dinner",
     "time": "20 min",
-    "macros": {
-      "kcal": 625,
-      "protein": 51,
-      "carb": 40,
-      "fat": 26,
-      "fiber": 14,
-      "satfat": 4.5
-    },
-    "ingredients": [
-      "6 oz rainbow trout or steelhead fillet, skin on",
-      "¾ cup cannellini beans, rinsed",
-      "3 cups spinach or Swiss chard",
-      "1 cup cherry tomatoes",
-      "1 tbsp olive oil, 1 tbsp capers, 3 cloves garlic, lemon"
+    "qty": [
+      {
+        "ref": "trout-raw",
+        "g": 170,
+        "display": "6 oz rainbow trout or steelhead fillet, skin on (raw weight)"
+      },
+      {
+        "ref": "cannellini-canned",
+        "g": 130,
+        "display": "¾ cup cannellini beans, rinsed"
+      },
+      {
+        "ref": "spinach-raw",
+        "g": 90,
+        "display": "3 cups spinach or Swiss chard"
+      },
+      {
+        "ref": "cherry-tomatoes",
+        "g": 149,
+        "display": "1 cup cherry tomatoes"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 13.5,
+        "display": "1 tbsp olive oil"
+      },
+      {
+        "ref": "capers",
+        "g": 9,
+        "display": "1 tbsp capers, 3 cloves garlic, lemon"
+      }
     ],
     "method": [
       "Pat the trout very dry and salt it — wet fish steams instead of searing.",
-      "Skin-side down in a hot pan with half the oil, 3–4 minutes without moving it until the skin releases on its own, then 1 minute on the flesh side. Remove.",
+      "Skin-side down in a hot pan with half the oil, 3–4 minutes without moving it until the skin releases on its own, then about 1 minute on the flesh side.",
+      "Cook to 145°F at the thickest point, or until the flesh is opaque and separates easily. Steelhead portions vary a lot in thickness, so treat the times as estimates.",
       "In the same pan, soften garlic in the remaining oil, burst the tomatoes, add beans and capers, warm through.",
       "Wilt the spinach off the heat. Lemon over everything."
     ],
@@ -348,101 +618,194 @@
     "name": "Chana Masala with Cucumber Raita",
     "category": "Dinner",
     "time": "45 min",
-    "macros": {
-      "kcal": 690,
-      "protein": 43,
-      "carb": 88,
-      "fat": 16,
-      "fiber": 19,
-      "satfat": 2
-    },
-    "ingredients": [
-      "1½ cups chickpeas, rinsed",
-      "1 cup crushed tomatoes",
-      "1 large onion finely diced · 4 cloves garlic · 1 tbsp grated ginger",
-      "2 tsp neutral oil",
-      "1 tsp cumin seeds · 1 tsp ground coriander · 1 tsp garam masala · ½ tsp turmeric · ½ tsp Kashmiri chili powder",
-      "1 tsp amchur (dried mango powder) or juice of half a lemon",
-      "⅓ cup cooked brown rice",
-      "Cilantro",
-      "Raita: 1 cup nonfat Greek yogurt, ½ cucumber grated and squeezed dry, pinch of toasted ground cumin, mint, salt"
+    "qty": [
+      {
+        "ref": "chickpeas-canned",
+        "g": 230,
+        "display": "1⅓ cups chickpeas, rinsed"
+      },
+      {
+        "ref": "tomatoes-crushed",
+        "g": 245,
+        "display": "1 cup crushed tomatoes"
+      },
+      {
+        "ref": "onion",
+        "g": 110,
+        "display": "1 large onion, finely diced"
+      },
+      {
+        "ref": "garlic",
+        "g": 12,
+        "display": "4 cloves garlic"
+      },
+      {
+        "ref": "ginger",
+        "g": 6,
+        "display": "1 tbsp grated ginger"
+      },
+      {
+        "ref": "neutral-oil",
+        "g": 9,
+        "display": "2 tsp neutral oil"
+      },
+      {
+        "ref": "spices-dry",
+        "g": 8,
+        "display": "1 tsp cumin seeds · 1 tsp ground coriander · 1 tsp garam masala · ½ tsp turmeric · ½ tsp Kashmiri chili · 1 tsp amchur"
+      },
+      {
+        "ref": "brown-rice-cooked",
+        "g": 65,
+        "display": "⅓ cup cooked brown rice"
+      },
+      {
+        "ref": "parsley",
+        "g": 8,
+        "display": "Cilantro"
+      },
+      {
+        "ref": "greek-yogurt-nonfat",
+        "g": 227,
+        "display": "Raita: 1 cup nonfat Greek yogurt"
+      },
+      {
+        "ref": "cucumber",
+        "g": 100,
+        "display": "½ cucumber, grated and squeezed dry, with mint and toasted cumin"
+      }
     ],
     "method": [
       "Bloom the cumin seeds in the oil until they sizzle and darken, about 30 seconds.",
-      "Add the onion and cook a full 10 minutes to genuine brown — pale onion is the single most common reason homemade chana masala tastes flat.",
+      "Add the onion and cook a full 10 minutes to deep golden — pale onion is the most common reason homemade chana masala tastes flat. Fifteen minutes gets you properly brown if you have the time.",
       "Ginger and garlic 1 minute, then the ground spices 30 seconds.",
-      "Add tomatoes and cook until the oil separates and beads at the edges, 8–10 minutes. That visual cue is how you know the masala is done.",
+      "Add the tomatoes and cook 8–10 minutes, until they darken and reduce to a thick paste that pulls away from the pan.",
       "Add chickpeas and ½ cup water, simmer 15 minutes, mashing a few chickpeas against the side to thicken.",
       "Finish with amchur and cilantro. Serve with the raita."
     ],
-    "note": "The raita is not a garnish — it carries 22 g of the dish's protein and is the reason this works as a training-day dinner. Chickpeas alone would land near 30 g."
+    "note": "At 2 tsp of oil there is not enough fat for the classic *bhuna* oil-separation cue — that needs nearer 1½ tbsp. The thick-paste cue above is the right one at this fat level; if you wait for oil to bead, the tomato will scorch first. The raita is not a garnish: it carries about 23 g of the dish's protein, which is what makes this work as a training-day dinner."
   },
   "snacks": {
     "code": "S",
     "name": "Snacks",
     "category": "Snack",
     "time": "2–5 min",
-    "macros": {
-      "kcal": 200,
-      "protein": 27,
-      "carb": 0,
-      "fat": 0,
-      "fiber": 5,
-      "satfat": 1
-    },
-    "ingredients": [],
-    "method": [],
-    "note": "Macros above are for S1. Each option below is roughly 200–240 kcal and 25–30 g protein.",
+    "isVariantSet": true,
+    "note": "Protein per option varies a lot — S1, S2 and S6 are the 25–30 g options. S3, S5 and S7 are lighter and S4 is a shake, so check the figure before swapping one for another.",
     "variants": [
       {
         "code": "S1",
         "name": "Greek yogurt bowl",
-        "macros": "200 kcal · 27 g protein · 5 g fiber",
-        "detail": "1 cup nonfat Greek yogurt, 1 tbsp chia, ½ cup berries, cinnamon."
+        "detail": "1 cup nonfat Greek yogurt, 1 tbsp chia, ½ cup berries, cinnamon.",
+        "qty": [
+          {
+            "ref": "greek-yogurt-nonfat",
+            "g": 227
+          },
+          {
+            "ref": "chia-seeds",
+            "g": 12
+          },
+          {
+            "ref": "berries-mixed",
+            "g": 72
+          }
+        ]
       },
       {
         "code": "S2",
         "name": "Savory cottage cheese",
-        "macros": "240 kcal · 30 g protein",
-        "detail": "1 cup low-fat cottage cheese, cherry tomatoes, 1 tbsp pumpkin seeds, black pepper, olive oil drizzle."
+        "detail": "1 cup low-fat cottage cheese, cherry tomatoes, 1 tbsp pumpkin seeds, black pepper.",
+        "qty": [
+          {
+            "ref": "cottage-cheese-lowfat",
+            "g": 226
+          },
+          {
+            "ref": "cherry-tomatoes",
+            "g": 75
+          },
+          {
+            "ref": "pumpkin-seeds",
+            "g": 9
+          }
+        ]
       },
       {
         "code": "S3",
         "name": "Steamed edamame",
-        "macros": "190 kcal · 18 g protein · 8 g fiber",
-        "detail": "1 cup in the pod, light sea salt."
+        "detail": "About 2 cups in the pod, which yields 1 cup shelled. Light sea salt.",
+        "qty": [
+          {
+            "ref": "edamame-shelled",
+            "g": 155
+          }
+        ]
       },
       {
         "code": "S4",
         "name": "Post-workout shake",
-        "macros": "110 kcal · 25 g protein",
-        "detail": "1 scoop whey isolate in water, within an hour of finishing strength work."
+        "detail": "1 scoop whey isolate in water, within an hour of finishing strength work.",
+        "qty": [
+          {
+            "ref": "whey-isolate",
+            "g": 30
+          }
+        ]
       },
       {
         "code": "S4+",
         "name": "Post-workout shake, larger",
-        "macros": "165 kcal · 37 g protein",
-        "detail": "1½ scoops. Used on days where dinner is plant-based and lands lower on protein."
+        "detail": "1½ scoops. Used on days where dinner is plant-based and lands lower on protein.",
+        "qty": [
+          {
+            "ref": "whey-isolate",
+            "g": 45
+          }
+        ]
       },
       {
         "code": "S5",
         "name": "Apple & PB2",
-        "macros": "145 kcal · 7 g protein · 6 g fiber",
-        "detail": "Sliced apple with 2 tbsp powdered peanut butter mixed with water. Lowest-protein option — use it on days you're struggling to eat, not as a default."
+        "detail": "Sliced apple with 2 tbsp powdered peanut butter mixed with water. The lowest-protein option — use it on days you're struggling to eat, not as a default.",
+        "qty": [
+          {
+            "ref": "apple",
+            "g": 182
+          },
+          {
+            "ref": "pb-powdered",
+            "g": 12
+          }
+        ]
       },
       {
         "code": "S6",
         "name": "Hard-boiled eggs & cottage cheese",
-        "macros": "225 kcal · 27 g protein · 4 g sat fat",
-        "detail": "2 hard-boiled eggs, halved, with ½ cup low-fat cottage cheese, cracked pepper, everything-bagel seasoning. The cottage cheese is what takes this from a 13 g snack to a 27 g one — don't skip it."
+        "detail": "2 hard-boiled eggs, halved, with ½ cup low-fat cottage cheese, cracked pepper, everything-bagel seasoning.",
+        "qty": [
+          {
+            "ref": "egg-whole",
+            "g": 100
+          },
+          {
+            "ref": "cottage-cheese-lowfat",
+            "g": 113
+          }
+        ]
       },
       {
         "code": "S7",
         "name": "Hard-boiled eggs, plain",
-        "macros": "215 kcal · 19 g protein",
-        "detail": "3 eggs, salt, pepper. The emergency option — no assembly, travels anywhere."
+        "detail": "3 eggs, salt, pepper. The emergency option — no assembly, travels anywhere.",
+        "qty": [
+          {
+            "ref": "egg-whole",
+            "g": 150
+          }
+        ]
       }
     ],
-    "extra": "Boiling eggs properly: eggs into already-boiling water, 9 minutes for a just-set yolk, straight into ice water for 5 minutes. Older eggs peel more easily than fresh. Peel them all at once and store peeled with a damp paper towel — an egg you have to peel before eating is an egg you won't eat."
+    "extra": "Boiling eggs: into already-boiling water, 9 minutes for a just-set yolk, straight into ice water for 5 minutes. Older eggs peel more easily than fresh. Peel them all at once and store peeled, refrigerated, with a damp paper towel — and eat them within about three days, since peeled eggs keep less well than in-shell ones (those hold a week)."
   }
 }

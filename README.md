@@ -16,9 +16,9 @@ Each day is built to land near:
 
 | | |
 |---|---|
-| Calories | ~2,100 |
-| Protein | 175 g |
-| Fiber | 40–45 g |
+| Calories | ~2,000 |
+| Protein | 170 g |
+| Fiber | 45–58 g |
 | Saturated fat | under 16 g |
 | Added sugar | under 25 g |
 | Sodium | under 2,300 mg |
@@ -33,7 +33,8 @@ times a week.
 
 ```
 data/
-  recipes.json      all recipes, keyed by slug
+  ingredients.json  nutrition per 100 g, one entry per food
+  recipes.json      all recipes, with ingredient refs + gram weights
   week-01.json      one file per week
 scripts/
   build.py          generates the HTML
@@ -47,12 +48,36 @@ recipes/            one page per recipe — generated
 Generated HTML is committed so GitHub Pages can serve it directly with no build
 step.
 
+## How the numbers work
+
+**Every macro on this site is computed, never typed.** `data/ingredients.json`
+holds per-100 g values for each food; each recipe lists its ingredients as
+`{ref, grams}`; the build sums them. Day totals are the sum of their four meals,
+computed at build time.
+
+This is deliberate. An earlier version of this plan had hand-entered macro tables,
+and a review found they had drifted badly from the ingredient lists — day totals
+that didn't equal their meals, protein figures that assumed cooked weights against
+recipes using raw ones, and a snack line claiming 0 g carb for a bowl of yogurt and
+berries. Deriving the numbers makes that class of error impossible.
+
+Two conventions worth knowing:
+
+- **Meat and fish weights are raw** unless a line says otherwise. The one exception
+  is the salad chicken, which is a cooked weight taken from the prep-day batch and
+  is labelled as such. Protein is conserved through cooking; water is not, so 6 oz
+  raw and 6 oz cooked are materially different portions.
+- **The build prints the week's computed means** and flags any day at or above
+  16 g saturated fat, so a portion change that breaks a target fails loudly.
+
 ---
 
 ## Adding a week
 
 1. Copy `data/week-01.json` to `data/week-02.json` and edit it.
-2. Add any new recipes to `data/recipes.json`.
+2. Add any new recipes to `data/recipes.json`, and any new foods to
+   `data/ingredients.json`. An unknown ingredient ref fails the build loudly
+   rather than silently scoring zero.
 3. Run the build and commit:
 
 ```sh
@@ -102,13 +127,20 @@ add an italic parenthetical.
     "name": "Slow-Roasted Salmon",
     "category": "Breakfast|Lunch|Dinner|Snack",
     "time": "30 min",
-    "macros": { "kcal": 550, "protein": 41, "carb": 40, "fat": 22, "fiber": 12, "satfat": 4 },
-    "ingredients": ["..."],
+    "servings": 1,                       // optional; macros are divided by it
+    "qty": [
+      { "ref": "salmon-atlantic-raw", "g": 150,
+        "display": "5¼ oz salmon fillet, skin on (raw weight)" }
+    ],
     "method": ["..."],
     "note": "optional — the why behind the technique"
   }
 }
 ```
+
+`ref` points at a key in `ingredients.json`; `g` is the gram weight; `display` is
+the human-readable line shown on the page. Macros are derived from `ref` × `g` —
+there is no `macros` field to get out of sync.
 
 ---
 

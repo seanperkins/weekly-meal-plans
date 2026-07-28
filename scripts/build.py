@@ -27,6 +27,103 @@ def read(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
+
+
+# --------------------------------------------------------------------------
+# nutrition engine — macros are COMPUTED from data/ingredients.json,
+# never hand-entered. This is the fix for the round-1 review finding that
+# the macro tables were not derived from the ingredient lists.
+# --------------------------------------------------------------------------
+
+KEYS = ("kcal", "protein", "carb", "fat", "fiber", "satfat")
+
+
+def zero():
+    return {k: 0.0 for k in KEYS}
+
+
+def add(into, other, mult=1.0):
+    for k in KEYS:
+        into[k] += other.get(k, 0.0) * mult
+    return into
+
+
+def macros_from_qty(qty, ING, servings=1):
+    """Sum a list of {ref, g} against the per-100 g ingredient table."""
+    total = zero()
+    for line in qty or []:
+        ref = line["ref"]
+        if ref not in ING:
+            raise KeyError(f"unknown ingredient ref: {ref}")
+        add(total, ING[ref], line["g"] / 100.0)
+    if servings and servings != 1:
+        for k in KEYS:
+            total[k] /= servings
+    return total
+
+
+def macros_for_recipe(r, ING, override=None):
+    """Compute a recipe's macros. `override` maps ref -> replacement grams."""
+    qty = r.get("qty")
+    if qty is None:
+        return zero()
+    if override:
+        qty = [dict(line, g=override.get(line["ref"], line["g"])) for line in qty]
+    return macros_from_qty(qty, ING, r.get("servings", 1))
+
+
+def rounded(m):
+    return {
+        "kcal": int(round(m["kcal"])),
+        "protein": round(m["protein"], 1),
+        "carb": round(m["carb"], 1),
+        "fat": round(m["fat"], 1),
+        "fiber": round(m["fiber"], 1),
+        "satfat": round(m["satfat"], 1),
+    }
+
+
+def attach_macros(recipes, ING):
+    """Populate .macros on every recipe and every snack variant."""
+    for slug, r in recipes.items():
+        if r.get("isVariantSet"):
+            for v in r["variants"]:
+                v["macros"] = rounded(macros_from_qty(v["qty"], ING))
+            r["macros"] = r["variants"][0]["macros"]
+        else:
+            r["macros"] = rounded(macros_for_recipe(r, ING))
+    return recipes
+
+
+def snack_lookup(recipes):
+    return {v["code"]: v for v in recipes["snacks"]["variants"]}
+
+
+def compute_day(d, recipes, ING):
+    """Sum a day from its four component meals. Totals are never hand-entered."""
+    snacks = snack_lookup(recipes)
+    total = zero()
+    parts = []
+
+    b = recipes[d["breakfast"]]
+    bm = macros_for_recipe(b, ING, d.get("breakfastOverride"))
+    add(total, bm); parts.append(("breakfast", bm))
+
+    lm = macros_for_recipe(recipes[d["lunch"]], ING)
+    add(total, lm); parts.append(("lunch", lm))
+
+    sv = snacks[d["snack"]]
+    sm = macros_from_qty(sv["qty"], ING)
+    add(total, sm); parts.append(("snack", sm))
+
+    dm = macros_for_recipe(recipes[d["dinner"]], ING)
+    add(total, dm); parts.append(("dinner", dm))
+
+    d["computed"] = rounded(total)
+    d["_parts"] = parts
+    return d["computed"]
+
+
 def page(title, body, depth, description="", extra_head=""):
     """Wrap body content in the full HTML shell. `depth` = folders below root."""
     up = "../" * depth
@@ -74,21 +171,27 @@ def recipe_page(slug, r):
     ]
 
     if r.get("variants"):
+        def vm(v):
+            x = v["macros"]
+            return (f'{x["kcal"]} kcal · {x["protein"]} g protein · '
+                    f'{x["fiber"]} g fiber · {x["satfat"]} g sat fat')
         variants = "".join(
             f'<div class="variant"><div class="vh">{v["code"]} — {v["name"]}</div>'
-            f'<div class="vm">{v["macros"]}</div><div>{v["detail"]}</div></div>'
+            f'<div class="vm">{vm(v)}</div><div>{v["detail"]}</div></div>'
             for v in r["variants"]
         )
         main = f'<div class="sec"><h2>Options</h2>{variants}</div>'
         if r.get("extra"):
             main += f'<div class="note">{r["extra"]}</div>'
     else:
-        ing = "".join(f"<li>{i}</li>" for i in r["ingredients"])
+        ing = "".join(f'<li>{q["display"]}</li>' for q in r.get("qty", []))
         met = "".join(f"<li>{s}</li>" for s in r["method"])
         main = f"""  <div class="cols">
     <div><h2>Ingredients</h2><ul>{ing}</ul></div>
     <div><h2>Method</h2><ol>{met}</ol></div>
   </div>"""
+        if r.get("variantNote"):
+            main += f'\n  <div class="note">{r["variantNote"]}</div>'
         if r.get("note"):
             main += f'\n  <div class="note">{r["note"]}</div>'
 
@@ -157,15 +260,18 @@ def week_sheet(w, recipes):
     rows = []
     for d in w["days"]:
         cls = ' class="strength"' if d.get("strength") else ""
-        snack = d["snack"]
-        snack_html = f'<a href="../../recipes/snacks.html">{html.escape(snack)}</a>'
+        sv = snack_lookup(recipes)[d["snack"]]
+        snack_html = (f'<a href="../../recipes/snacks.html">'
+                      f'{html.escape(sv["code"])} {html.escape(sv["name"])}</a>')
+        c = d["computed"]
         rows.append(f"""      <tr{cls}>
         <td class="day">{d["day"]}<span class="train">{d["training"]}</span></td>
         <td>{meal_cell(recipes, d["breakfast"], d.get("breakfastNote"))}</td>
         <td>{meal_cell(recipes, d["lunch"], d.get("lunchNote"))}</td>
         <td>{snack_html}</td>
         <td>{meal_cell(recipes, d["dinner"], d.get("dinnerNote"))}</td>
-        <td class="macros"><b>{d["protein"]} g</b><br>{d["kcal"]:,} kcal</td>
+        <td class="macros"><b>{c["protein"]:.0f} g</b><br>{c["kcal"]:,} kcal<br>
+          <span style="font-size:.85em">{c["fiber"]:.0f} g fib · {c["satfat"]:.1f} g sat</span></td>
       </tr>""")
 
     panels = []
@@ -303,10 +409,17 @@ def landing(weeks, recipes):
 # --------------------------------------------------------------------------
 
 def main():
+    ING = read("ingredients.json")
+    ING = {k: v for k, v in ING.items() if not k.startswith("_")}
     recipes = read("recipes.json")
+    attach_macros(recipes, ING)
+
     week_files = sorted(DATA.glob("week-*.json"))
     weeks = [json.loads(f.read_text(encoding="utf-8")) for f in week_files]
     weeks.sort(key=lambda w: w["week"])
+    for w in weeks:
+        for d in w["days"]:
+            compute_day(d, recipes, ING)
 
     written = 0
 
@@ -327,7 +440,21 @@ def main():
     (ROOT / "index.html").write_text(landing(weeks, recipes), encoding="utf-8")
     written += 1
 
-    print(f"built {written} pages · {len(recipes)} recipes · {len(weeks)} week(s)")
+    for w in weeks:
+        ds = w["days"]
+        n = len(ds)
+        print(f"\n  Week {w['week']} — computed daily means:")
+        print(f"    kcal    {sum(d['computed']['kcal'] for d in ds)/n:7.0f}")
+        print(f"    protein {sum(d['computed']['protein'] for d in ds)/n:7.1f} g")
+        print(f"    fiber   {sum(d['computed']['fiber'] for d in ds)/n:7.1f} g")
+        print(f"    satfat  {sum(d['computed']['satfat'] for d in ds)/n:7.1f} g  "
+              f"(max day {max(d['computed']['satfat'] for d in ds):.1f})")
+        for d in ds:
+            c = d["computed"]
+            flag = "  <-- OVER 16g SAT FAT" if c["satfat"] >= 16 else ""
+            print(f"    {d['day']}  {c['kcal']:5} kcal  {c['protein']:6.1f} P  "
+                  f"{c['fiber']:5.1f} fib  {c['satfat']:5.1f} sat{flag}")
+    print(f"\nbuilt {written} pages · {len(recipes)} recipes · {len(weeks)} week(s)")
 
 
 if __name__ == "__main__":
