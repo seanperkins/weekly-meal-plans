@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Meal Plans</title>
+<meta name="description" content="High-protein Mediterranean rotation. One sheet per week, recipes behind every link.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127859;</text></svg>">
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>Weekly Meal Plans</h1>
+    <div class="sub">High-protein Mediterranean rotation. One sheet per week, recipes behind every link.</div>
+  </header>
+
+  <div class="sec">
+    <h2>Current — Week 1</h2>
+    <div class="noprint-actions">
+      <a class="btn" href="weeks/week-01/index.html">Week 1 sheet</a>
+      <a class="btn" href="weeks/week-01/grocery.html">Grocery list</a>
+      <a class="btn" href="recipes/index.html">All recipes</a>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>All weeks</h2>
+    <div class="grid"><a class="card" href="weeks/week-01/index.html"><div class="code">Week 1 · current</div><div class="title">Mediterranean rotation · 13 recipes · one prep session</div><div class="meta">7 days · sheet + grocery list</div></a></div>
+  </div>
+
+  <div class="sec">
+    <h2>How it works</h2>
+    <ul>
+      <li>Each week is one printable sheet: seven days, macros per day, every meal linked to its recipe.</li>
+      <li>Days are labelled by weekday for training alignment, but the plan itself is tracked by <strong>week number</strong> — Week 1, Week 2, and so on.</li>
+      <li>Strength days are marked with a rule down the left edge; those are the days carrying a post-workout shake.</li>
+      <li>Targets sit at the top of every sheet: roughly 2,100 kcal, 175 g protein, 40–45 g fiber, under 16 g saturated fat.</li>
+    </ul>
+  </div>
+
+  <div class="sec">
+    <h2>Adding a week</h2>
+    <ul>
+      <li>Copy <code>data/week-01.json</code> to <code>data/week-02.json</code> and edit it.</li>
+      <li>Add any new recipes to <code>data/recipes.json</code>.</li>
+      <li>Run <code>python3 scripts/build.py</code> and commit. The new week becomes current automatically.</li>
+    </ul>
+  </div>
+
+  <footer>
+    <span><a href="recipes/index.html">All recipes</a></span>
+    <span>General nutrition information — not medical advice.</span>
+  </footer>
+</div>
+</body>
+</html>
