@@ -312,28 +312,30 @@ footer {
 @page { size: letter portrait; margin: 0.45in; }
 
 @media print {
-  body { background: #fff; color: #000; padding: 0; font-size: 9.5pt; }
+  body { background: #fff; color: #000; padding: 0; font-size: 10.5pt; line-height: 1.25; }
   .sheet { box-shadow: none; max-width: none; padding: 0; background: #fff; }
   .noprint, .noprint-actions, .crumb { display: none !important; }
   a { color: #000; text-decoration: none; }
-  h1 { font-size: 17pt; }
-  .sub { font-size: 8.5pt; }
-  .targets { gap: 5px; margin-bottom: 11px; grid-template-columns: repeat(5, 1fr); }
-  .chip { padding: 5px 7px; border-left-width: 2.5px; }
-  .chip .n { font-size: 12.5pt; }
-  .chip .l { font-size: 6.8pt; }
+  header { padding-bottom: 4px; margin-bottom: 7px; }
+  h1 { font-size: 18.3pt; }
+  .sub { font-size: 9.3pt; }
+  .targets { gap: 4px; margin-bottom: 11px; grid-template-columns: repeat(5, 1fr); }
+  .chip { padding: 3px 6px; border-left-width: 2.5px; }
+  .chip .n { font-size: 13.4pt; }
+  .chip .l { font-size: 7.6pt; }
   .tablewrap { overflow: visible; }
   table { min-width: 0; }
-  thead th { font-size: 6.8pt; padding: 0 6px 3px; }
-  tbody td { padding: 5.5px 6px; font-size: 9pt; }
+  thead th { font-size: 7.6pt; padding: 0 5px 2px; }
+  tbody td { padding: 5px 6px; font-size: 10.0pt; }
   tbody tr:nth-child(even) td { background: #fafaf9; }
-  .day { font-size: 10pt; }
-  .day .train { font-size: 6.5pt; }
-  .macros { font-size: 8pt; }
-  .macros b { font-size: 9pt; }
+  .day { font-size: 11.0pt; }
+  .day .train { font-size: 7.3pt; }
+  .macros { font-size: 8.8pt; }
+  .macros b { font-size: 10.2pt; }
   .panels { grid-template-columns: 1.15fr 1fr 1fr; gap: 14px; margin-top: 12px; padding-top: 10px; }
-  .panels h2 { font-size: 7.2pt; }
-  .panels li { font-size: 8.4pt; margin-bottom: 3.5px; }
-  .rule-big { font-size: 8.6pt; padding: 6px 8px; }
-  footer { font-size: 7.2pt; margin-top: 11px; }
+  .panels h2 { font-size: 8.1pt; margin-bottom: 4px; }
+  .panels ul { padding-left: 11px; }
+  .panels li { font-size: 9.0pt; margin-bottom: 3.4px; line-height: 1.22; }
+  .rule-big { font-size: 9.3pt; padding: 4px 6px; margin-bottom: 5px; }
+  footer { font-size: 7.8pt; margin-top: 7px; padding-top: 4px; }
 }
