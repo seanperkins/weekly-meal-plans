@@ -47,7 +47,7 @@ use `reviewing-a-meal-plan` on its own.
 | `building-a-health-plan/references/` | How to screen supplements against a medication list. |
 | `building-a-meal-plan-site/assets/` | `build.py`, `pdf.sh`, `style.css`, and ~65 foods of USDA per-100 g seed data. |
 | `building-a-meal-plan-site/references/` | Full data model reference. |
-| `tests/` | 23 regression tests, one per defect found in review. `python3 tests/test_union.py && python3 tests/test_build.py` |
+| `tests/` | 60 regression tests, one per defect found across three review rounds. `for t in tests/test_*.py; do python3 $t; done` |
 
 ## The three ideas worth stealing
 

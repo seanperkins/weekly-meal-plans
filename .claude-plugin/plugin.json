@@ -1,6 +1,6 @@
 {
   "name": "health-plan",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Build an evidence-anchored personal health and meal plan: read a health export and labs, derive nutrition targets, compare plan options, then publish a printable weekly plan whose macros are computed from ingredient weights rather than typed by hand.",
   "author": {
     "name": "Sean Perkins",
