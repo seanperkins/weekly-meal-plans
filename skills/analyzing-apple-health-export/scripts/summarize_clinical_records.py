@@ -104,6 +104,71 @@ def effective_date(r):
     return _iso(period.get("start", "")) or ""
 
 
+def add_lab(labs, key, name, date, val, ranges):
+    """Append one numeric result, flagged against whatever range the lab gave.
+
+    `referenceRange` may carry `low`/`high` numbers, or only a `text` like
+    "<5.7" or "Negative". Reading only low/high meant a value the lab itself
+    flagged printed clean, with an empty range column and no flag at all.
+    """
+    v = val.get("value")
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        v = clean(v, 24)
+    elif not math.isfinite(v):
+        v = clean(str(v), 24)
+    unit = clean(val.get("unit", ""), 16)
+
+    lo = hi = None
+    rng = ""
+    ranges = ranges or []
+    if ranges:
+        lo = (ranges[0].get("low") or {}).get("value")
+        hi = (ranges[0].get("high") or {}).get("value")
+        lo = lo if isinstance(lo, (int, float)) and not isinstance(lo, bool) and math.isfinite(lo) else None
+        hi = hi if isinstance(hi, (int, float)) and not isinstance(hi, bool) and math.isfinite(hi) else None
+        if lo is None and hi is None:
+            text = clean(ranges[0].get("text", ""), 24)
+            if text:
+                rng = text
+                lo, hi = _parse_range_text(text)
+
+    flag = ""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        if hi is not None and v > hi:
+            flag = "HIGH"
+        elif lo is not None and v < lo:
+            flag = "LOW"
+    if not rng:
+        if lo is not None and hi is not None:
+            rng = f"{lo}\u2013{hi}"
+        elif hi is not None:
+            rng = f"<{hi}"
+        elif lo is not None:
+            rng = f">{lo}"
+
+    labs.setdefault(key, (name, []))[1].append((date, v, unit, rng, flag))
+
+
+def _parse_range_text(text):
+    """Best-effort numeric bounds from a text-only reference range.
+
+    Handles the shapes labs actually print: "<5.7", "<=5.7", ">40", "70-99",
+    "70 - 99". Anything else (e.g. "Negative") yields no bounds -- the range
+    still displays, it just cannot drive a flag.
+    """
+    t = text.replace("\u2264", "<=").replace("\u2265", ">=").replace("\u2013", "-")
+    m = re.fullmatch(r"\s*<=?\s*([0-9.]+)\s*", t)
+    if m:
+        return None, float(m.group(1))
+    m = re.fullmatch(r"\s*>=?\s*([0-9.]+)\s*", t)
+    if m:
+        return float(m.group(1)), None
+    m = re.fullmatch(r"\s*([0-9.]+)\s*-\s*([0-9.]+)\s*", t)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    return None, None
+
+
 def collect(folder):
     labs = defaultdict(list)      # test name -> [(date, value, unit, range, flag)]
     conditions, meds, allergies = [], [], []
@@ -118,6 +183,21 @@ def collect(folder):
         if kind == "Observation":
             raw_name = txt(r, "code") or ""
             name = clean(raw_name) or "(unnamed test)"
+
+            # A panel result puts its numbers in component[], not valueQuantity.
+            # Blood pressure is the common case, and skipping these dropped it
+            # entirely -- while building-a-health-plan derives the sodium target
+            # from blood pressure. Emit each component as its own row.
+            if not r.get("valueQuantity") and r.get("component"):
+                for c in r["component"]:
+                    cq = c.get("valueQuantity") or {}
+                    if cq.get("value") is None:
+                        continue
+                    craw = txt(c, "code") or ""
+                    cname = clean(f"{raw_name}: {craw}" if raw_name else craw) or name
+                    add_lab(labs, (craw or raw_name)[:400], cname, date, cq,
+                            c.get("referenceRange") or r.get("referenceRange"))
+                continue
             # Two names sharing their first 80 characters truncate to the same
             # string and would merge into one interleaved history. Key on the
             # full text; display the cleaned, capped version.
@@ -125,41 +205,8 @@ def collect(folder):
             val = r.get("valueQuantity")
             if not val or val.get("value") is None:
                 continue  # non-numeric result (culture, sample site, narrative)
-            unit = clean(val.get("unit", ""), 16)
-            lo = hi = None
-            ranges = r.get("referenceRange") or []
-            if ranges:
-                lo = (ranges[0].get("low") or {}).get("value")
-                hi = (ranges[0].get("high") or {}).get("value")
-                # Only numeric bounds may drive a flag or print unescaped.
-                lo = lo if isinstance(lo, (int, float)) and not isinstance(lo, bool) else None
-                hi = hi if isinstance(hi, (int, float)) and not isinstance(hi, bool) else None
-                if lo is not None and not math.isfinite(lo):
-                    lo = None
-                if hi is not None and not math.isfinite(hi):
-                    hi = None
-            # valueQuantity.value is schema-numeric but the file may say
-            # anything; a string here reached the table uncleaned and could
-            # forge columns. Keep real numbers as numbers, sanitize the rest.
-            v = val["value"]
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
-                v = clean(v, 24)
-            elif not math.isfinite(v):
-                v = clean(str(v), 24)
-            flag = ""
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                if hi is not None and v > hi:
-                    flag = "HIGH"
-                elif lo is not None and v < lo:
-                    flag = "LOW"
-            rng = ""
-            if lo is not None and hi is not None:
-                rng = f"{lo}–{hi}"
-            elif hi is not None:
-                rng = f"<{hi}"
-            elif lo is not None:
-                rng = f">{lo}"
-            labs.setdefault(key, (name, []))[1].append((date, v, unit, rng, flag))
+            add_lab(labs, (raw_name or name)[:400], name, date, val,
+                    r.get("referenceRange"))
 
         elif kind == "Condition":
             conditions.append((date, clean(txt(r, "code")) or "(unnamed)",
