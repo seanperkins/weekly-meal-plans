@@ -19,8 +19,25 @@ import html
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 
-SITE_TITLE = "Weekly Meal Plans"
-TAGLINE = "High-protein Mediterranean rotation. One sheet per week, recipes behind every link."
+def _config():
+    """Site title, tagline, and the per-day ceilings the build enforces.
+
+    Lives in data/config.json so this script is not specific to one person's
+    plan. The limits are what makes a bad portion change fail loudly instead
+    of quietly shipping -- main() exits 1 on any breach.
+    """
+    path = DATA / "config.json"
+    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    cfg.setdefault("site_title", "Weekly Meal Plans")
+    cfg.setdefault("tagline", "One sheet per week, recipes behind every link.")
+    # nutrient -> (limit, direction). "max" flags at or above; "min" flags below.
+    cfg.setdefault("limits", {"satfat": [16, "max"], "sodium": [2300, "max"]})
+    return cfg
+
+
+CONFIG = _config()
+SITE_TITLE = CONFIG["site_title"]
+TAGLINE = CONFIG["tagline"]
 
 
 def read(name):
@@ -35,7 +52,7 @@ def read(name):
 # the macro tables were not derived from the ingredient lists.
 # --------------------------------------------------------------------------
 
-KEYS = ("kcal", "protein", "carb", "fat", "fiber", "satfat")
+KEYS = ("kcal", "protein", "carb", "fat", "fiber", "satfat", "sodium")
 
 
 def zero():
@@ -80,6 +97,7 @@ def rounded(m):
         "fat": round(m["fat"], 1),
         "fiber": round(m["fiber"], 1),
         "satfat": round(m["satfat"], 1),
+        "sodium": int(round(m["sodium"])),
     }
 
 
@@ -168,13 +186,15 @@ def recipe_page(slug, r):
         f'<span><b>{m["fat"]} g</b> fat</span>',
         f'<span><b>{m["fiber"]} g</b> fiber</span>',
         f'<span><b>{m["satfat"]} g</b> sat fat</span>',
+        f'<span><b>{m["sodium"]:,} mg</b> sodium</span>',
     ]
 
     if r.get("variants"):
         def vm(v):
             x = v["macros"]
             return (f'{x["kcal"]} kcal · {x["protein"]} g protein · '
-                    f'{x["fiber"]} g fiber · {x["satfat"]} g sat fat')
+                    f'{x["fiber"]} g fiber · {x["satfat"]} g sat fat · '
+                    f'{x["sodium"]:,} mg sodium')
         variants = "".join(
             f'<div class="variant"><div class="vh">{v["code"]} — {v["name"]}</div>'
             f'<div class="vm">{vm(v)}</div><div>{v["detail"]}</div></div>'
@@ -274,7 +294,7 @@ def week_sheet(w, recipes):
         <td>{snack_html}</td>
         <td>{meal_cell(recipes, d["dinner"], d.get("dinnerNote"))}</td>
         <td class="macros"><b>{c["protein"]:.0f} g</b><br>{c["kcal"]:,} kcal<br>
-          <span style="font-size:.85em">{c["fiber"]:.0f} g fib · {c["satfat"]:.1f} g sat</span></td>
+          <span style="font-size:.85em">{c["fiber"]:.0f} fib · {c["satfat"]:.1f} sat · {c["sodium"]:,} Na</span></td>
       </tr>""")
 
     panels = []
@@ -341,7 +361,7 @@ def week_grocery(w):
     <div class="sub">Quantities computed from the recipes</div>
   </header>
 {"".join(secs)}
-  <div class="note">Rinse every can of beans — it removes roughly 40% of the sodium, which is most of what keeps this plan under 2,300 mg.</div>
+  <div class="note">Rinse every can of beans. The sodium figures on the week sheet assume you did — they use drained-and-rinsed values, which run about 40% below drained-only. Skip the rinse and each day lands roughly 300 mg higher.</div>
 {footer(2, f'<a href="../../index.html">All weeks</a> · <a href="index.html">Week {n} sheet</a>')}"""
     return page(f"Week {n} Grocery List — {SITE_TITLE}", body, depth=2,
                 description=f"Grocery list for week {n}.")
@@ -353,6 +373,11 @@ def week_grocery(w):
 
 def landing(weeks, recipes):
     latest = weeks[-1]
+    # Copy below quotes real figures for the current week, so it can never drift
+    # from what the sheet says the way a hand-written summary does.
+    _days = latest["days"]
+    avg = {k: sum(d["computed"][k] for d in _days) / len(_days) for k in KEYS}
+    mx = {k: max(d["computed"][k] for d in _days) for k in KEYS}
     _ln = latest["week"]
     _pn = f"week-{_ln:02d}.pdf"
     latest_pdf = (f'\n      <a class="btn" href="weeks/week-{_ln:02d}/{_pn}">Download PDF</a>'
@@ -393,7 +418,8 @@ def landing(weeks, recipes):
       <li>Each week is one printable sheet: seven days, macros per day, every meal linked to its recipe.</li>
       <li>Days are labelled by weekday for training alignment, but the plan itself is tracked by <strong>week number</strong> — Week 1, Week 2, and so on.</li>
       <li>Strength days are marked with a rule down the left edge; those are the days carrying a post-workout shake.</li>
-      <li>Targets sit at the top of every sheet: roughly 2,100 kcal, 175 g protein, 40–45 g fiber, under 16 g saturated fat.</li>
+      <li>Targets sit at the top of every sheet. Week {latest["week"]} computes out at {avg["kcal"]:,.0f} kcal, {avg["protein"]:.0f} g protein and {avg["fiber"]:.0f} g fiber a day; its heaviest day is {mx["satfat"]:.1f} g saturated fat and {mx["sodium"]:,} mg sodium.</li>
+      <li>Every figure is computed from ingredient weights at build time — nothing on this site is hand-entered, sodium included.</li>
     </ul>
   </div>
 
@@ -406,6 +432,7 @@ def landing(weeks, recipes):
     </ul>
   </div>
 
+{plugin_section()}
   <footer>
     <span><a href="recipes/index.html">All recipes</a></span>
     <span>General nutrition information — not medical advice.</span>
@@ -413,11 +440,41 @@ def landing(weeks, recipes):
     return page(SITE_TITLE, body, depth=0)
 
 
+def plugin_section():
+    """Optional 'build one of these yourself' block, from config.json.
+
+    Configure with a "plugin" object holding heading, body, install and href.
+    Omit it and the landing page renders exactly as before.
+    """
+    p = CONFIG.get("plugin")
+    if not p:
+        return ""
+    install = (f'      <li><code>{html.escape(p["install"])}</code></li>\n'
+               if p.get("install") else "")
+    return f"""
+  <div class="sec">
+    <h2>{html.escape(p.get("heading", "Build one of these"))}</h2>
+    <ul>
+      <li>{p.get("body", "")}</li>
+{install}    </ul>
+  </div>
+"""
+
+
 # --------------------------------------------------------------------------
 
 def main():
     ING = read("ingredients.json")
     ING = {k: v for k, v in ING.items() if not k.startswith("_")}
+
+    # A missing nutrient would otherwise sum as a silent zero, which is exactly
+    # how sodium went untracked while the site still claimed a sodium target.
+    gaps = {k: [f for f in KEYS if f not in v] for k, v in ING.items()}
+    gaps = {k: v for k, v in gaps.items() if v}
+    if gaps:
+        lines = "\n".join(f"    {k}: missing {', '.join(v)}" for k, v in gaps.items())
+        raise SystemExit(f"ingredients.json is incomplete:\n{lines}")
+
     recipes = read("recipes.json")
     attach_macros(recipes, ING)
 
@@ -429,6 +486,7 @@ def main():
             compute_day(d, recipes, ING)
 
     written = 0
+    breached = []
 
     (ROOT / "recipes").mkdir(exist_ok=True)
     for slug, r in recipes.items():
@@ -456,12 +514,35 @@ def main():
         print(f"    fiber   {sum(d['computed']['fiber'] for d in ds)/n:7.1f} g")
         print(f"    satfat  {sum(d['computed']['satfat'] for d in ds)/n:7.1f} g  "
               f"(max day {max(d['computed']['satfat'] for d in ds):.1f})")
+        print(f"    sodium  {sum(d['computed']['sodium'] for d in ds)/n:7.0f} mg "
+              f"(max day {max(d['computed']['sodium'] for d in ds):,})")
         for d in ds:
             c = d["computed"]
-            flag = "  <-- OVER 16g SAT FAT" if c["satfat"] >= 16 else ""
+            flags = ""
+            for nutrient, (limit, direction) in CONFIG["limits"].items():
+                v = c.get(nutrient)
+                if v is None:
+                    continue
+                if direction == "max" and v >= limit:
+                    flags += f"  <-- OVER {limit:,} {nutrient.upper()}"
+                elif direction == "min" and v < limit:
+                    flags += f"  <-- UNDER {limit:,} {nutrient.upper()}"
+            if flags:
+                breached.append(f"week {w['week']} {d['day']}:{flags}")
             print(f"    {d['day']}  {c['kcal']:5} kcal  {c['protein']:6.1f} P  "
-                  f"{c['fiber']:5.1f} fib  {c['satfat']:5.1f} sat{flag}")
+                  f"{c['fiber']:5.1f} fib  {c['satfat']:5.1f} sat  "
+                  f"{c['sodium']:5,} Na{flags}")
     print(f"\nbuilt {written} pages · {len(recipes)} recipes · {len(weeks)} week(s)")
+
+    # A portion change that breaks a target must fail the build, not merely
+    # scroll past in the log. Pages are already written, so the site stays
+    # inspectable -- but CI and anyone watching the exit code will notice.
+    if breached:
+        raise SystemExit(
+            "\nFAILED: {} day(s) breached a configured limit:\n  {}\n"
+            "Fix the portions in the week file, or change the limit in "
+            "data/config.json if the target itself was wrong.".format(
+                len(breached), "\n  ".join(breached)))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,20 @@
+{
+  "name": "weekly-meal-plans",
+  "description": "Skills for building an evidence-anchored personal health and meal plan from someone's own health data.",
+  "owner": {
+    "name": "Sean Perkins",
+    "email": "sean@mobility-labs.com"
+  },
+  "plugins": [
+    {
+      "name": "health-plan",
+      "description": "Build an evidence-anchored personal health and meal plan: read a health export and labs, derive nutrition targets, compare plan options, then publish a printable weekly plan whose macros are computed from ingredient weights rather than typed by hand.",
+      "version": "0.1.0",
+      "source": "./",
+      "author": {
+        "name": "Sean Perkins",
+        "email": "sean@mobility-labs.com"
+      }
+    }
+  ]
+}

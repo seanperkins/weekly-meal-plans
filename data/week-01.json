@@ -21,6 +21,10 @@
     {
       "value": "&lt;25 g",
       "label": "added sugar"
+    },
+    {
+      "value": "&lt;2,300 mg",
+      "label": "sodium"
     }
   ],
   "days": [

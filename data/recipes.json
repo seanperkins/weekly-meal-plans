@@ -401,6 +401,11 @@
         "ref": "olive-oil",
         "g": 4.5,
         "display": "1 tsp olive oil, lemon, garlic, dill, black pepper"
+      },
+      {
+        "ref": "salt-added",
+        "g": 0.8,
+        "display": "salt and pepper for the fish and tray (about ⅛ tsp salt)"
       }
     ],
     "method": [
@@ -475,6 +480,11 @@
         "ref": "olive-oil",
         "g": 13.5,
         "display": "1 tbsp olive oil, 4 cloves garlic sliced, rosemary, chili flakes, lemon"
+      },
+      {
+        "ref": "salt-added",
+        "g": 0.8,
+        "display": "salt for the chicken (about ⅛ tsp)"
       }
     ],
     "method": [
@@ -602,6 +612,11 @@
         "ref": "capers",
         "g": 9,
         "display": "1 tbsp capers, 3 cloves garlic, lemon"
+      },
+      {
+        "ref": "salt-added",
+        "g": 0.8,
+        "display": "salt for the trout (about ⅛ tsp)"
       }
     ],
     "method": [
@@ -739,6 +754,11 @@
           {
             "ref": "edamame-shelled",
             "g": 155
+          },
+          {
+            "ref": "salt-added",
+            "g": 0.4,
+            "display": "light sea salt"
           }
         ]
       },
@@ -802,6 +822,11 @@
           {
             "ref": "egg-whole",
             "g": 150
+          },
+          {
+            "ref": "salt-added",
+            "g": 0.3,
+            "display": "salt and pepper"
           }
         ]
       }

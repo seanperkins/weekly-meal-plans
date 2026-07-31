@@ -36,7 +36,8 @@
       <li>Each week is one printable sheet: seven days, macros per day, every meal linked to its recipe.</li>
       <li>Days are labelled by weekday for training alignment, but the plan itself is tracked by <strong>week number</strong> — Week 1, Week 2, and so on.</li>
       <li>Strength days are marked with a rule down the left edge; those are the days carrying a post-workout shake.</li>
-      <li>Targets sit at the top of every sheet: roughly 2,100 kcal, 175 g protein, 40–45 g fiber, under 16 g saturated fat.</li>
+      <li>Targets sit at the top of every sheet. Week 1 computes out at 1,964 kcal, 171 g protein and 45 g fiber a day; its heaviest day is 15.5 g saturated fat and 2,263 mg sodium.</li>
+      <li>Every figure is computed from ingredient weights at build time — nothing on this site is hand-entered, sodium included.</li>
     </ul>
   </div>
 
@@ -46,6 +47,15 @@
       <li>Copy <code>data/week-01.json</code> to <code>data/week-02.json</code> and edit it.</li>
       <li>Add any new recipes to <code>data/recipes.json</code>.</li>
       <li>Run <code>python3 scripts/build.py</code> and commit. The new week becomes current automatically.</li>
+    </ul>
+  </div>
+
+
+  <div class="sec">
+    <h2>Build one of these for yourself</h2>
+    <ul>
+      <li>This site is also a <a href="https://github.com/seanperkins/weekly-meal-plans/tree/main/skills">Claude Code plugin</a> — five skills that go from a health export to a printable weekly plan, including the build tooling that computes every macro from ingredient weights instead of trusting a typed number.</li>
+      <li><code>/plugin marketplace add seanperkins/weekly-meal-plans</code></li>
     </ul>
   </div>
 

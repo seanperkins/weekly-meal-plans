@@ -1,0 +1,13 @@
+{
+  "site_title": "Weekly Meal Plans",
+  "tagline": "High-protein Mediterranean rotation. One sheet per week, recipes behind every link.",
+  "limits": {
+    "satfat": [16, "max"],
+    "sodium": [2300, "max"]
+  },
+  "plugin": {
+    "heading": "Build one of these for yourself",
+    "body": "This site is also a <a href=\"https://github.com/seanperkins/weekly-meal-plans/tree/main/skills\">Claude Code plugin</a> — five skills that go from a health export to a printable weekly plan, including the build tooling that computes every macro from ingredient weights instead of trusting a typed number.",
+    "install": "/plugin marketplace add seanperkins/weekly-meal-plans"
+  }
+}

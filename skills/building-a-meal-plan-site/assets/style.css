@@ -1,0 +1,343 @@
+/* ---------------------------------------------------------
+   Weekly Meal Plans — shared stylesheet
+   Screen + print, light + dark.
+   --------------------------------------------------------- */
+
+:root {
+  --ink: #1a1a1a;
+  --mid: #555;
+  --light: #888;
+  --rule: #d4d4d0;
+  --fill: #f2f2f0;
+  --page: #ffffff;
+  --bg: #e9e9e6;
+  --accent: #2c4a3e;
+  --accent-ink: #2c4a3e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8e8e4;
+    --mid: #a8a8a2;
+    --light: #7d7d78;
+    --rule: #3a3a37;
+    --fill: #232320;
+    --page: #1a1a18;
+    --bg: #111110;
+    --accent: #7fb79e;
+    --accent-ink: #7fb79e;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ink: #e8e8e4;
+  --mid: #a8a8a2;
+  --light: #7d7d78;
+  --rule: #3a3a37;
+  --fill: #232320;
+  --page: #1a1a18;
+  --bg: #111110;
+  --accent: #7fb79e;
+  --accent-ink: #7fb79e;
+}
+
+:root[data-theme="light"] {
+  --ink: #1a1a1a;
+  --mid: #555;
+  --light: #888;
+  --rule: #d4d4d0;
+  --fill: #f2f2f0;
+  --page: #ffffff;
+  --bg: #e9e9e6;
+  --accent: #2c4a3e;
+  --accent-ink: #2c4a3e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  margin: 0;
+  padding: 24px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet {
+  background: var(--page);
+  max-width: 8.5in;
+  margin: 0 auto;
+  padding: 0.5in;
+  box-shadow: 0 2px 20px rgba(0,0,0,.14);
+}
+
+a { color: var(--accent-ink); }
+a:hover { text-decoration: none; }
+
+/* ---- header ---- */
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+}
+h1 {
+  font-size: 26px;
+  margin: 0;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.sub { font-size: 13px; color: var(--mid); }
+
+.crumb {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mid);
+  margin-bottom: 14px;
+  display: block;
+}
+
+/* ---- target chips ---- */
+/* One equal column per chip, however many the week defines. */
+.targets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+@media (max-width: 640px) {
+  .targets { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+}
+.chip {
+  background: var(--fill);
+  border-left: 3px solid var(--accent);
+  padding: 7px 9px;
+}
+.chip .n {
+  font-size: 18px;
+  font-weight: 700;
+  display: block;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.chip .l {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--mid);
+}
+
+/* ---- week table ---- */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 640px; }
+thead th {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mid);
+  text-align: left;
+  padding: 0 7px 4px;
+  border-bottom: 1px solid var(--ink);
+  font-weight: 600;
+}
+tbody td {
+  padding: 8px 7px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+  font-size: 13.5px;
+}
+tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--fill) 55%, transparent); }
+
+.day { font-weight: 700; font-size: 15px; width: 9%; white-space: nowrap; }
+.day .train {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--light);
+}
+.strength .day .train { color: var(--accent-ink); font-weight: 700; }
+.strength td:first-child { border-left: 3px solid var(--accent); padding-left: 6px; }
+.macros {
+  width: 13%;
+  text-align: right;
+  font-size: 12px;
+  color: var(--mid);
+  white-space: nowrap;
+}
+.macros b { color: var(--ink); font-size: 13.5px; }
+td em { color: var(--mid); font-style: italic; }
+
+/* ---- lower panels ---- */
+.panels {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+@media (max-width: 780px) {
+  .panels { grid-template-columns: 1fr; }
+}
+.panels h2, .sec h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin: 0 0 7px;
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.panels ul { margin: 0; padding-left: 15px; }
+.panels li { margin-bottom: 5px; font-size: 12.5px; line-height: 1.35; }
+
+.rule-big {
+  background: var(--fill);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--accent);
+  font-size: 12.5px;
+}
+
+/* ---- generic sections ---- */
+.sec { margin-top: 26px; }
+.sec > h2 { border-bottom: 1px solid var(--rule); padding-bottom: 5px; }
+.sec ul { padding-left: 18px; }
+.sec li { margin-bottom: 5px; }
+
+/* ---- card grid (recipe index, week index) ---- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.card {
+  display: block;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  padding: 12px 14px;
+  text-decoration: none;
+  color: inherit;
+  background: var(--page);
+}
+.card:hover { background: var(--fill); }
+.card .code {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.card .title { font-weight: 700; margin: 2px 0 4px; font-size: 15px; line-height: 1.25; }
+.card .meta { font-size: 12px; color: var(--mid); }
+
+/* ---- recipe page ---- */
+.macrobar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 20px;
+}
+.macrobar span {
+  background: var(--fill);
+  border-left: 3px solid var(--accent);
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+.macrobar b { font-weight: 700; }
+
+.cols { display: grid; grid-template-columns: 1fr 1.4fr; gap: 26px; }
+@media (max-width: 700px) { .cols { grid-template-columns: 1fr; gap: 16px; } }
+.cols ul, .cols ol { padding-left: 18px; margin-top: 6px; }
+.cols li { margin-bottom: 7px; }
+
+.note {
+  margin-top: 22px;
+  background: var(--fill);
+  border-left: 3px solid var(--accent);
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.note strong { font-weight: 700; }
+
+.variant {
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 0;
+}
+.variant:last-child { border-bottom: none; }
+.variant .vh { font-weight: 700; }
+.variant .vm { font-size: 12px; color: var(--mid); }
+
+footer {
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 11.5px;
+  color: var(--light);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.noprint-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.btn {
+  border: 1px solid var(--rule);
+  padding: 6px 12px;
+  font-size: 12.5px;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--page);
+}
+.btn:hover { background: var(--fill); }
+
+/* ---------------------------------------------------------
+   Print — the week sheet is designed to land on one page.
+   --------------------------------------------------------- */
+@page { size: letter portrait; margin: 0.45in; }
+
+@media print {
+  body { background: #fff; color: #000; padding: 0; font-size: 10.5pt; line-height: 1.25; }
+  .sheet { box-shadow: none; max-width: none; padding: 0; background: #fff; }
+  .noprint, .noprint-actions, .crumb { display: none !important; }
+  a { color: #000; text-decoration: none; }
+  header { padding-bottom: 4px; margin-bottom: 7px; }
+  h1 { font-size: 18.3pt; }
+  .sub { font-size: 9.3pt; }
+  .targets { gap: 4px; margin-bottom: 11px; }
+  .chip { padding: 3px 6px; border-left-width: 2.5px; }
+  .chip .n { font-size: 13.4pt; }
+  .chip .l { font-size: 7.6pt; }
+  .tablewrap { overflow: visible; }
+  table { min-width: 0; }
+  thead th { font-size: 7.6pt; padding: 0 5px 2px; }
+  tbody td { padding: 5px 6px; font-size: 10.0pt; }
+  tbody tr:nth-child(even) td { background: #fafaf9; }
+  .day { font-size: 11.0pt; }
+  .day .train { font-size: 7.3pt; }
+  .macros { font-size: 8.2pt; }
+  .macros b { font-size: 10.2pt; }
+  .panels { grid-template-columns: 1.15fr 1fr 1fr; gap: 14px; margin-top: 12px; padding-top: 10px; }
+  .panels h2 { font-size: 8.1pt; margin-bottom: 4px; }
+  .panels ul { padding-left: 11px; }
+  .panels li { font-size: 9.0pt; margin-bottom: 3.4px; line-height: 1.22; }
+  .rule-big { font-size: 9.3pt; padding: 4px 6px; margin-bottom: 5px; }
+  footer { font-size: 7.8pt; margin-top: 7px; padding-top: 4px; }
+}

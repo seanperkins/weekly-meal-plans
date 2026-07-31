@@ -61,14 +61,24 @@ that didn't equal their meals, protein figures that assumed cooked weights again
 recipes using raw ones, and a snack line claiming 0 g carb for a bowl of yogurt and
 berries. Deriving the numbers makes that class of error impossible.
 
-Two conventions worth knowing:
+Four conventions worth knowing:
 
 - **Meat and fish weights are raw** unless a line says otherwise. The one exception
   is the salad chicken, which is a cooked weight taken from the prep-day batch and
   is labelled as such. Protein is conserved through cooking; water is not, so 6 oz
   raw and 6 oz cooked are materially different portions.
+- **Sodium assumes you rinse.** Canned legumes carry drained-*and-rinsed* values,
+  about 40% below drained-only. Every recipe says to rinse and the grocery list
+  repeats it; skip it and each day runs roughly 300 mg higher than the sheet says.
+  Crushed tomatoes assume no-salt-added and broth assumes low-sodium, both as
+  specified on the grocery list.
+- **Salt added in cooking is weighed, not hand-waved.** Recipes that season with
+  salt carry an explicit `salt-added` line, so that sodium lands in the totals
+  instead of vanishing. It contributes nothing but sodium.
 - **The build prints the week's computed means** and flags any day at or above
-  16 g saturated fat, so a portion change that breaks a target fails loudly.
+  16 g saturated fat or 2,300 mg sodium, so a portion change that breaks a target
+  fails loudly. An ingredient missing any nutrient field fails the build outright
+  rather than summing as a silent zero.
 
 ---
 
@@ -102,9 +112,9 @@ stay reachable in the archive.
       "strength": true,              // draws the accent rule + marks it a lift day
       "breakfast": "recipe-slug",
       "lunch": "recipe-slug",
-      "snack": "S1 Yogurt bowl",     // free text, links to the snacks page
-      "dinner": "recipe-slug",
-      "kcal": 2090, "protein": 170, "fiber": 47, "satfat": 13.3
+      "snack": "S1",                 // a snack variant code from recipes.json
+      "dinner": "recipe-slug"
+      // no macro fields — day totals are computed from the four meals
     }
   ],
   "panels": [ /* the three boxes under the table */ ],
@@ -130,7 +140,9 @@ add an italic parenthetical.
     "servings": 1,                       // optional; macros are divided by it
     "qty": [
       { "ref": "salmon-atlantic-raw", "g": 150,
-        "display": "5¼ oz salmon fillet, skin on (raw weight)" }
+        "display": "5¼ oz salmon fillet, skin on (raw weight)" },
+      { "ref": "salt-added", "g": 0.8,
+        "display": "salt for the fish (about ⅛ tsp)" }
     ],
     "method": ["..."],
     "note": "optional — the why behind the technique"
@@ -167,6 +179,23 @@ runs, because a leftover headless Chrome holds the profile lock and makes every
 later run hang. If it warns that the output ran to two pages, either trim the
 panel text in that week's JSON or adjust the `@media print` block in
 `assets/style.css` — the font sizes there are tuned to just fit.
+
+---
+
+## Building one of these for someone else
+
+This repo doubles as a Claude Code plugin. The five skills in [`skills/`](skills/)
+cover the whole pipeline — reading a health export, deriving targets, comparing
+plan options, building the plan so its macros are computed rather than typed,
+and reviewing it before it ships.
+
+```
+/plugin marketplace add seanperkins/weekly-meal-plans
+/plugin install health-plan@weekly-meal-plans
+```
+
+The build tooling in `scripts/` ships with the plugin as reusable assets, along
+with ~65 foods of USDA seed data.
 
 ---
 

@@ -1,0 +1,161 @@
+---
+name: building-a-meal-plan-site
+description: Use when writing recipes, a weekly meal schedule, a grocery list, or any document that states calories, protein, fiber, sodium or other macros per meal or per day.
+---
+
+# Building a meal plan whose numbers are true
+
+## Overview
+
+**Every macro is computed from ingredient weights. None is ever typed by hand.**
+
+Hand-entered macro tables drift. Not might — do. A recipe gets an extra
+tablespoon of oil, a portion changes, an optional add-on appears in a day total
+but not in the recipe, and nothing catches it because the numbers are prose. A
+plan that misstates protein by 8% is worse than no plan: the person believes
+they're hitting a target they're missing.
+
+The fix is structural. Nutrition lives in one table keyed per 100 g. Recipes
+reference it by ingredient and gram weight. Day totals are the sum of their
+meals, computed at build time. **There is no `macros` field anywhere to get out
+of sync**, and a portion change that breaks a target fails the build.
+
+## The data model
+
+Three files, one direction of dependency: `week → recipes → ingredients`.
+
+```
+data/
+  config.json       site title + the per-day limits the build enforces
+  ingredients.json  nutrition per 100 g, one entry per food
+  recipes.json      recipes as {ref, grams} lines
+  week-01.json      one file per week; days name recipes, nothing else
+```
+
+```jsonc
+// ingredients.json — per 100 g edible portion, every field required
+"chicken-breast-raw": { "name": "chicken breast, raw skinless",
+  "kcal": 120, "protein": 22.5, "carb": 0, "fat": 2.6,
+  "fiber": 0, "satfat": 0.6, "sodium": 45 }
+
+// recipes.json — `display` is what the reader sees, `ref`×`g` is what counts
+"slow-roasted-salmon": {
+  "code": "D1", "name": "Slow-Roasted Salmon",
+  "category": "Dinner", "time": "30 min", "servings": 1,
+  "qty": [
+    { "ref": "salmon-atlantic-raw", "g": 150,
+      "display": "5¼ oz salmon fillet, skin on (raw weight)" },
+    { "ref": "salt-added", "g": 0.8, "display": "salt for the fish (⅛ tsp)" }
+  ],
+  "method": ["..."]
+}
+
+// week-NN.json — a day names its meals. It carries NO macro fields.
+{ "day": "Mon", "training": "Strength A", "strength": true,
+  "breakfast": "recipe-slug", "lunch": "recipe-slug",
+  "snack": "S1", "dinner": "recipe-slug" }
+```
+
+Full field reference: `references/data-model.md`.
+
+## Setting it up
+
+Copy the assets into the new project and build:
+
+```sh
+cp assets/build.py assets/pdf.sh    <project>/scripts/
+cp assets/style.css                 <project>/assets/
+cp assets/ingredients.seed.json     <project>/data/ingredients.json
+python3 scripts/build.py
+```
+
+`ingredients.seed.json` is ~65 common foods with USDA per-100 g values already
+entered — the tedious part, done. Add to it; don't start from empty.
+
+Set `data/config.json` to the person's title and their per-day ceilings from
+their targets:
+
+```jsonc
+{ "site_title": "...", "tagline": "...",
+  "limits": { "satfat": [16, "max"], "sodium": [2300, "max"] } }
+```
+
+Generated HTML is committed so GitHub Pages serves it with no build step.
+
+## The four conventions that keep numbers honest
+
+These are where computed plans still go wrong. Each one silently moves a day's
+totals by 5–15% if you get it wrong.
+
+1. **Meat and fish weights are raw** unless the ref says `-cooked`. Protein is
+   conserved through cooking; water is not. 6 oz raw and 6 oz cooked are
+   materially different portions, and mixing them is the single most common way
+   a plan overstates protein. Where a recipe genuinely uses a cooked weight —
+   chicken portioned from a batch cook — use the `-cooked` ref and label the
+   display line as such.
+
+2. **Canned legume sodium assumes drained *and rinsed*** — roughly 40% below
+   drained-only. Every recipe must then actually say to rinse, and the grocery
+   list must repeat it. Skip the rinse and the day runs ~300 mg over.
+
+3. **Salt added in cooking is weighed, not hand-waved.** Any recipe that seasons
+   with salt carries an explicit `salt-added` line with a gram weight, so that
+   sodium lands in the totals instead of vanishing. It contributes nothing but
+   sodium.
+
+4. **Assumptions about a product go in the ingredient entry and on the grocery
+   list.** No-salt-added crushed tomatoes and low-sodium broth are different
+   foods from the default ones. If the numbers assume it, the shopping list
+   must say it.
+
+Document all four in the project README. The person following the plan needs
+them as much as the next agent editing it.
+
+## What the build refuses to do
+
+These guards exist because each corresponds to an error that actually shipped:
+
+| Guard | Without it |
+|---|---|
+| Unknown ingredient `ref` → `KeyError` | A typo'd ref silently scores zero |
+| Ingredient missing any nutrient field → build aborts | Sodium summed as 0 while the site advertised a sodium target |
+| Day totals computed from meals, never read from the file | Day totals that don't equal their own meals |
+| Any day breaching a configured limit → **exit 1** | A portion change quietly breaks a target |
+
+Never work around a guard by adding a fallback value. If an ingredient is
+missing sodium, find the sodium.
+
+## Optional add-ons must be in or out
+
+If a recipe has an "optional 2 hard-boiled eggs" step, the day either includes
+it or it doesn't. A day total computed *with* the eggs against a recipe that
+labels them optional is a plan that lies to whoever follows it literally — and
+it is undetectable by eye. Fold optional items into the base recipe, or model
+them as an explicit variant with its own qty list.
+
+## Printing
+
+Week sheets are laid out to fit one Letter page; `scripts/pdf.sh [week]`
+renders and **verifies the result is genuinely one page**. It uses a throwaway
+Chrome profile and reaps strays from interrupted runs — a leftover headless
+Chrome holds the profile lock and makes every later run hang. If it warns about
+a second page, trim panel text in the week JSON or adjust the `@media print`
+block in `style.css`; those font sizes are tuned to just fit.
+
+## Common mistakes
+
+| Mistake | Consequence |
+|---|---|
+| Typing a macro figure anywhere | The drift this whole design prevents |
+| Adding a `macros` field to a recipe | Two sources of truth, one of them wrong |
+| Putting day totals in the week file | They stop matching their own meals |
+| Cooked weight against a raw ref | Overstates protein ~30% on that item |
+| Forgetting the `salt-added` line | Sodium target met on paper only |
+| Defaulting a missing nutrient to 0 | Silent undercount; defeats the guard |
+| Publishing before review | See **reviewing-a-meal-plan** |
+
+## Next
+
+**Do not publish yet.** Run **reviewing-a-meal-plan** first — computed macros
+remove one class of error, not all of them, and the remaining classes are the
+ones a reader would follow into a bad outcome.
