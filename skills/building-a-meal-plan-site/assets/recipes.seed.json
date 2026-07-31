@@ -1,0 +1,99 @@
+{
+  "_comment": "Starter recipes so the first build succeeds. Every ref here exists in ingredients.seed.json. Replace these with the real plan's recipes — they are scaffolding, not a recommendation. There is NO macros field anywhere: macros are computed from ref x g at build time.",
+
+  "protein-oats": {
+    "code": "B1",
+    "name": "Protein Oats",
+    "category": "Breakfast",
+    "time": "10 min",
+    "servings": 1,
+    "qty": [
+      { "ref": "oats-dry", "g": 60, "display": "⅔ cup rolled oats (dry weight)" },
+      { "ref": "soy-milk-unsweetened", "g": 300, "display": "1¼ cups unsweetened soy milk" },
+      { "ref": "whey-isolate", "g": 30, "display": "1 scoop whey isolate" },
+      { "ref": "berries-mixed", "g": 100, "display": "¾ cup mixed berries" },
+      { "ref": "flaxseed-ground", "g": 10, "display": "1 tbsp ground flaxseed" }
+    ],
+    "method": [
+      "Simmer the oats in the soy milk for 5 minutes, stirring.",
+      "Off the heat, let it cool a minute, then stir in the protein powder — added to boiling liquid it goes grainy.",
+      "Top with the berries and flax."
+    ],
+    "note": "The protein goes in off the heat. That one detail is the difference between oats and wallpaper paste."
+  },
+
+  "chicken-chickpea-salad": {
+    "code": "L1",
+    "name": "Chicken & Chickpea Salad",
+    "category": "Lunch",
+    "time": "10 min",
+    "servings": 1,
+    "qty": [
+      { "ref": "chicken-breast-cooked", "g": 140, "display": "5 oz cooked chicken breast (from the batch cook)" },
+      { "ref": "chickpeas-canned", "g": 120, "display": "⅔ cup chickpeas, drained and rinsed" },
+      { "ref": "romaine-raw", "g": 85, "display": "3 cups romaine, chopped" },
+      { "ref": "cherry-tomatoes", "g": 100, "display": "¾ cup cherry tomatoes, halved" },
+      { "ref": "cucumber", "g": 100, "display": "½ cucumber, diced" },
+      { "ref": "olive-oil", "g": 14, "display": "1 tbsp extra-virgin olive oil" },
+      { "ref": "lemon-juice", "g": 15, "display": "1 tbsp lemon juice" }
+    ],
+    "method": [
+      "Rinse the chickpeas well — the sodium figure assumes drained AND rinsed.",
+      "Toss everything with the oil and lemon.",
+      "Season with pepper. No added salt; the chickpeas carry enough."
+    ]
+  },
+
+  "roast-salmon-barley": {
+    "code": "D1",
+    "name": "Roast Salmon with Barley",
+    "category": "Dinner",
+    "time": "30 min",
+    "servings": 1,
+    "qty": [
+      { "ref": "salmon-atlantic-raw", "g": 150, "display": "5¼ oz salmon fillet, skin on (raw weight)" },
+      { "ref": "barley-cooked", "g": 160, "display": "1 cup cooked barley" },
+      { "ref": "broccoli-raw", "g": 150, "display": "2 cups broccoli florets" },
+      { "ref": "olive-oil", "g": 10, "display": "2 tsp extra-virgin olive oil" },
+      { "ref": "lemon-juice", "g": 10, "display": "2 tsp lemon juice" },
+      { "ref": "salt-added", "g": 0.8, "display": "salt for the fish (about ⅛ tsp)" }
+    ],
+    "method": [
+      "Heat the oven to 275°F.",
+      "Oil and salt the salmon, put it on a lined tray, and roast 20–25 minutes, until the thickest part reaches 145°F or is opaque and separates easily with a fork.",
+      "Roast or steam the broccoli alongside.",
+      "Serve over the barley with the lemon."
+    ],
+    "note": "Low and slow keeps salmon from going chalky. Cook to temperature, not to the clock — fillet thickness varies more than recipes admit."
+  },
+
+  "snacks": {
+    "code": "S",
+    "name": "Snacks",
+    "category": "Snack",
+    "time": "2 min",
+    "isVariantSet": true,
+    "note": "Pick one per day. A day references a variant by its code.",
+    "variants": [
+      {
+        "code": "S1",
+        "name": "Greek yogurt & berries",
+        "detail": "Stir and eat.",
+        "qty": [
+          { "ref": "greek-yogurt-nonfat", "g": 200, "display": "¾ cup nonfat Greek yogurt" },
+          { "ref": "berries-mixed", "g": 80, "display": "½ cup berries" }
+        ]
+      },
+      {
+        "code": "S2",
+        "name": "Cottage cheese & almonds",
+        "detail": "Pepper on the cottage cheese is not optional.",
+        "qty": [
+          { "ref": "cottage-cheese-lowfat", "g": 200, "display": "¾ cup low-fat cottage cheese" },
+          { "ref": "almonds", "g": 20, "display": "about 16 almonds" }
+        ]
+      }
+    ],
+    "extra": "Both land near 200 kcal. Swap freely — the build recomputes the day either way."
+  }
+}

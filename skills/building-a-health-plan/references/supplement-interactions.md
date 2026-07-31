@@ -62,7 +62,10 @@ investigate, not a verdict.
 - **Take list**: supplement, dose, and *the specific finding it addresses*.
   No finding, no entry.
 - **Avoid list**: what to avoid and the mechanism, tied to the specific
-  medication. "Avoid X — same mechanism as your Y, and stacking them risks Z"
+  medication. **No named mechanism, no entry** — the same floor the Take list
+  has. Pattern-matching the class table above into plausible-sounding
+  contraindications you cannot actually explain is how this section stops being
+  worth reading. "Avoid X — same mechanism as your Y, and stacking them risks Z"
   is actionable. "Consult your doctor before taking supplements" is not.
 - **Timing notes**: where separation solves the problem, give the interval.
 - **Close by pointing at the pharmacist.** They have the full list, including

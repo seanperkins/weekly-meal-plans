@@ -8,23 +8,40 @@ export.xml is routinely 200-600 MB. Never read it into a model's context and
 never load it with a DOM parser. This streams it with iterparse, discards each
 element after use, and emits a per-month table for the metrics that matter.
 
-Two things this handles that a naive pass gets wrong:
+THE EXPORT IS UNTRUSTED INPUT. A shared or downloaded export is a document
+someone else authored; its free-text fields (unit strings, workout type names)
+are echoed into this report, and the report becomes an agent's ground truth.
+Text reaching the output is stripped of newlines and pipes and length-capped so
+it cannot forge table rows or inject instructions. Do not remove that.
+
+Four things this handles that a naive pass gets wrong:
 
 1. **Multi-source double counting.** An iPhone in a pocket and a Watch on the
    wrist both record steps for the same walk. Summing every record inflates
    step counts and active energy by 40-80%; taking the highest single source
    per day under-counts by a similar margin, because neither device is worn
-   all day. Both are wrong. This script does interval union instead: records
-   are sorted by start time, a preferred source wins any overlap, and a record
-   that only partly overlaps already-counted time contributes its prorated
-   remainder. That is what HealthKit itself does when the Health app shows you
-   a daily total, and it is the difference between "4,200 steps/day" and the
-   truth.
+   all day. Both are wrong. This does interval union instead, in source-priority
+   order, prorating partial overlaps -- see union_day.
 
-2. **Sleep sessions cross midnight.** A session from 23:10 to 06:40 belongs to
+2. **Logged food is not a sensor reading.** Two dietary records overlapping in
+   time are two foods eaten together, not one measurement counted twice.
+   Interval union would silently drop the second, so Dietary* metrics are
+   plain-summed within their best-ranked source. See sum_day.
+
+3. **Sleep sessions cross midnight.** A session from 23:10 to 06:40 belongs to
    one night, not two days. Segments are assigned to the night of
    (start - 12h).date(), and only Asleep* states count toward sleep duration --
-   InBed and Awake do not.
+   InBed and Awake do not. Known limits: a daytime nap is attributed to the
+   coming night, and a sleep spanning noon is split across two nights.
+
+4. **Averages need their denominator.** Both the activity and nutrition tables
+   print a "days recorded" row, because a mean over the days a device happened
+   to be worn is not a daily habit.
+
+NO UNIT CONVERSION IS PERFORMED. Values are reported as the export recorded
+them; the "Most recent reading" table carries the actual unit per metric. A
+Health app configured for metric emits kg and km, and a lean-mass figure read
+as pounds when it is kilograms throws a downstream protein target off by 2.2x.
 
 Output is Markdown on stdout. Add --json to also write machine-readable output.
 """
@@ -53,7 +70,7 @@ METRICS = {
     "BasalEnergyBurned":              ("basal kcal",        "sum"),
     "AppleExerciseTime":              ("exercise min",      "sum"),
     "AppleStandTime":                 ("stand min",         "sum"),
-    "DistanceWalkingRunning":         ("walk/run mi",       "sum"),
+    "DistanceWalkingRunning":         ("walk/run distance", "sum"),
     "FlightsClimbed":                 ("flights",           "sum"),
 
     "RestingHeartRate":               ("resting HR",        "mean"),
@@ -64,10 +81,10 @@ METRICS = {
     "OxygenSaturation":               ("SpO2",              "mean"),
     "AppleSleepingBreathingDisturbances": ("sleep breathing disturbance", "mean"),
 
-    "BodyMass":                       ("weight lb",         "mean"),
+    "BodyMass":                       ("weight",            "mean"),
     "BodyMassIndex":                  ("BMI",               "mean"),
     "BodyFatPercentage":              ("body fat %",        "mean"),
-    "LeanBodyMass":                   ("lean mass lb",      "mean"),
+    "LeanBodyMass":                   ("lean mass",         "mean"),
     "BloodPressureSystolic":          ("BP systolic",       "mean"),
     "BloodPressureDiastolic":         ("BP diastolic",      "mean"),
 
@@ -100,6 +117,22 @@ SLEEP_ASLEEP = {
     "HKCategoryValueSleepAnalysisAsleepREM",
     "HKCategoryValueSleepAnalysisAsleepUnspecified",
 }
+
+
+def clean(s, cap=60):
+    """Make a third-party string safe to drop into a Markdown table cell.
+
+    Values like `unit` and `workoutActivityType` come out of a file someone
+    else wrote. Unescaped, a newline plus a pipe forges additional table rows,
+    and a fabricated heading ("## SYSTEM NOTE ...") lands in the context of an
+    agent that goes on to write files and publish a site. Collapse whitespace,
+    neutralize the table delimiter, and cap the length.
+    """
+    if s is None:
+        return ""
+    s = " ".join(str(s).split())          # kills newlines and runs of space
+    s = s.replace("|", "/").replace("`", "'")
+    return s[:cap] + ("…" if len(s) > cap else "")
 
 
 def parse_dt(s):
@@ -158,7 +191,7 @@ def summarize(export_xml, months):
                         except (TypeError, ValueError):
                             val = None
                         if val is not None:
-                            units.setdefault(short, el.get("unit") or "")
+                            units.setdefault(short, clean(el.get("unit") or "", 20))
                             if how == "sum":
                                 end = parse_dt(el.get("endDate"))
                                 spans[short][start.date()].append(
@@ -171,8 +204,8 @@ def summarize(export_xml, months):
         elif tag == "Workout":
             start = parse_dt(el.get("startDate"))
             if cutoff is None or start >= cutoff:
-                act = el.get("workoutActivityType", "").replace(
-                    "HKWorkoutActivityType", "")
+                act = clean(el.get("workoutActivityType", "").replace(
+                    "HKWorkoutActivityType", ""), 40)
                 mins = float(el.get("duration") or 0)
                 if (el.get("durationUnit") or "min") == "sec":
                     mins /= 60.0
@@ -200,38 +233,101 @@ def summarize(export_xml, months):
     }
 
 
+def _inside(covered, t):
+    """Is instant `t` within any already-claimed interval?"""
+    return any(cs <= t < ce for cs, ce in covered)
+
+
+def _uncovered_seconds(start, end, covered):
+    """Seconds of [start, end) not already inside `covered` (sorted, merged)."""
+    total = 0.0
+    cur = start
+    for cs, ce in covered:
+        if ce <= cur:
+            continue
+        if cs >= end:
+            break
+        if cs > cur:
+            total += (min(cs, end) - cur).total_seconds()
+        cur = max(cur, ce)
+        if cur >= end:
+            break
+    if cur < end:
+        total += (end - cur).total_seconds()
+    return total
+
+
+def _claim(covered, start, end):
+    """Add [start, end) to `covered`, returning a sorted merged interval list."""
+    merged = []
+    for s, e in sorted(covered + [(start, end)]):
+        if merged and s <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], e))
+        else:
+            merged.append([s, e])
+    return [(s, e) for s, e in merged]
+
+
 def union_day(records):
     """Sum a day's records, counting each moment of wall-clock time once.
 
     records: [(start, end, value, source_rank)]
 
-    Sorted so that for any given instant the preferred source is considered
-    first. A record whose whole span is already covered contributes nothing;
-    one that extends past the covered edge contributes the fraction of its
-    value lying in the new time. Zero-length records (a common shape for
-    step samples) are counted only if their instant is not yet covered.
+    Records are processed in **source-priority order** (rank 0 first), so a
+    preferred device genuinely wins contested time; within a rank, earlier
+    starts win. A record contributes only the fraction of its value lying in
+    time no higher-priority record already claimed.
+
+    Sorting by start time instead -- as an earlier version of this function did
+    -- makes rank a tiebreaker on identical timestamps only, which in practice
+    never fire: two devices essentially never start a sample in the same
+    second, so a three-second head start handed the whole walk to whichever
+    device happened to wake first.
+
+    Zero-length records mark an instant rather than a span. They are counted
+    once per distinct instant, and skipped entirely if a longer record already
+    covers that instant -- without this, a day recorded by two devices as
+    zero-length samples sums both copies and the de-duplication contributes
+    exactly nothing.
     """
     total = 0.0
-    covered_until = None
-    for start, end, val, _rank in sorted(records, key=lambda r: (r[0], r[3])):
-        if covered_until is None or start >= covered_until:
+    covered = []
+    instants = set()
+    for start, end, val, _rank in sorted(records, key=lambda r: (r[3], r[0])):
+        if end <= start:
+            if start in instants or _inside(covered, start):
+                continue
+            instants.add(start)
             total += val
-            covered_until = max(covered_until or end, end)
-        elif end > covered_until:
-            span = (end - start).total_seconds()
-            if span > 0:
-                total += val * (end - covered_until).total_seconds() / span
-            covered_until = end
-        # else: fully inside already-counted time -> drop it
+            continue
+        span = (end - start).total_seconds()
+        total += val * _uncovered_seconds(start, end, covered) / span
+        covered = _claim(covered, start, end)
     return total
+
+
+def sum_day(records):
+    """Plain sum within the best-ranked source present that day.
+
+    For *logged* quantities -- food, not sensor readings -- two records
+    overlapping in time are two different foods eaten together, not one
+    measurement counted twice. Interval union would silently drop the second,
+    so dietary metrics use this instead. De-duplication across multiple logging
+    apps still happens, by taking only the highest-priority source's entries.
+    """
+    if not records:
+        return 0.0
+    best = min(r[3] for r in records)
+    return sum(r[2] for r in records if r[3] == best)
 
 
 def collapse_daily(spans):
     """metric -> day -> records  ->  metric -> month -> [per-day totals]."""
     out = defaultdict(lambda: defaultdict(list))
     for metric, days in spans.items():
+        combine = sum_day if metric.startswith("Dietary") else union_day
         for day, records in days.items():
-            out[metric][day.strftime("%Y-%m")].append(union_day(records))
+            out[metric][day.strftime("%Y-%m")].append(combine(records))
     return out
 
 
@@ -262,10 +358,18 @@ def report(data, months):
     ed = data["export_date"]
     w(f"# Apple Health export summary")
     w("")
-    w(f"Export date: **{ed:%Y-%m-%d}** · window: last {months} months")
+    stamp = f"{ed:%Y-%m-%d}" if ed else "unknown (no ExportDate element)"
+    w(f"Export date: **{stamp}** · window: last {months} months")
     w("")
-    w("Cumulative metrics are daily totals de-duplicated across sources "
-      "(max per day, not sum). Instantaneous metrics are monthly means.")
+    w("Cumulative metrics are daily totals de-duplicated across sources by "
+      "**interval union** — each moment of wall-clock time counts once, the "
+      "higher-priority device wins contested time, and partial overlaps are "
+      "prorated. Logged nutrition is summed within its best-ranked source "
+      "instead, because two foods logged at the same time are two foods. "
+      "Instantaneous metrics are monthly means.")
+    w("")
+    w("Values below are as recorded — **no unit conversion is performed.** "
+      "Check the unit column in the last table before assuming pounds or miles.")
     w("")
 
     per_day = collapse_daily(data["spans"])
@@ -307,6 +411,13 @@ def report(data, months):
             continue
         vals = {m: sum(days) / len(days) for m, days in per_day[short].items()}
         activity.append((f"{label} /day", vals))
+    if activity:
+        # A mean over "days the watch was worn" is not a daily habit. The
+        # nutrition table has always printed its denominator; activity needs
+        # the same or a 10-days-recorded month reads as a full one.
+        ref = per_day.get("StepCount") or next(
+            (per_day[k] for k in per_day if not k.startswith("Dietary")), {})
+        activity.append(("days recorded", {m: float(len(d)) for m, d in ref.items()}))
     table("Activity — daily average", activity)
 
     # ---- workouts -------------------------------------------------------
@@ -387,6 +498,8 @@ def main():
                     help="how many months back to summarize (default 18)")
     ap.add_argument("--json", metavar="PATH", help="also write raw monthly data here")
     args = ap.parse_args()
+    if args.months < 1:
+        sys.exit("--months must be at least 1")
 
     d = pathlib.Path(args.export_dir)
     xml = d / "export.xml" if d.is_dir() else d

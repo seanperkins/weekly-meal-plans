@@ -73,13 +73,22 @@ cleanup() {
 trap cleanup EXIT
 
 # Reap strays from an interrupted earlier run, or they hold the lock forever.
-pkill -f "mealplan-pdf\." 2>/dev/null || true
+# Scoped to this script's own temp-dir prefix AND to a chrome commandline, so a
+# concurrent run in another checkout keeps its browser.
+pkill -f "user-data-dir=${TMPDIR%/}/mealplan-pdf\." 2>/dev/null || true
+
+# GNU coreutils `timeout` is not on a stock macOS box (Homebrew only), and the
+# macOS Chrome paths above are the primary target. Absent, `timeout 90 ...`
+# failed with 127 inside the set +e block below and surfaced as the misleading
+# "Chrome produced no PDF" -- pointing at the wrong component entirely.
+TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
+[ -n "$TIMEOUT_BIN" ] || echo "note: no timeout(1) found - running Chrome unbounded." >&2
 
 rm -f "$OUT"
 echo "Rendering week $WEEK -> weeks/week-$PADDED/week-$PADDED.pdf"
 
 set +e
-timeout 90 "$CHROME" \
+${TIMEOUT_BIN:+"$TIMEOUT_BIN" 90} "$CHROME" \
   --headless=new \
   --disable-gpu \
   --no-first-run \
@@ -98,11 +107,12 @@ if [ ! -s "$OUT" ]; then
 fi
 
 # ---- verify it is genuinely one page ------------------------------------
-PAGES=$(python3 -c "
+PAGES=$(python3 - "$OUT" <<'PDFPY' 2>/dev/null || echo "?"
 import re, sys
-d = open('$OUT','rb').read()
+d = open(sys.argv[1], 'rb').read()
 print(len(re.findall(rb'/Type\s*/Page[^s]', d)))
-" 2>/dev/null || echo "?")
+PDFPY
+)
 
 BYTES=$(wc -c < "$OUT" | tr -d ' ')
 echo "  $PAGES page(s), $BYTES bytes"

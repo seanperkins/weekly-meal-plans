@@ -9,3 +9,6 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# review scratch dirs — these hold reviews that cite lab values
+.tmp/

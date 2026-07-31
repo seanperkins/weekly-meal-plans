@@ -66,11 +66,21 @@ Copy the assets into the new project and build:
 cp assets/build.py assets/pdf.sh    <project>/scripts/
 cp assets/style.css                 <project>/assets/
 cp assets/ingredients.seed.json     <project>/data/ingredients.json
+cp assets/recipes.seed.json         <project>/data/recipes.json
+cp assets/week-01.seed.json         <project>/data/week-01.json
 python3 scripts/build.py
 ```
 
+**Copy all three seeds.** The build needs a recipes file and at least one week
+file; without them it aborts. The recipe and week seeds are throwaway
+scaffolding — three recipes and a repeating week, there so the first build
+succeeds and you can see the shape before replacing them.
+
 `ingredients.seed.json` is ~65 common foods with USDA per-100 g values already
 entered — the tedious part, done. Add to it; don't start from empty.
+
+`pdf.sh` wants GNU `timeout`; stock macOS has neither it nor `gtimeout`
+(`brew install coreutils`). Without it the script still runs, just unbounded.
 
 Set `data/config.json` to the person's title and their per-day ceilings from
 their targets:
@@ -105,8 +115,10 @@ totals by 5–15% if you get it wrong.
 
 4. **Assumptions about a product go in the ingredient entry and on the grocery
    list.** No-salt-added crushed tomatoes and low-sodium broth are different
-   foods from the default ones. If the numbers assume it, the shopping list
-   must say it.
+   foods from the default ones. If the numbers assume it, the shopping list must
+   say it. The gram totals on the grocery page are computed from the recipes;
+   the aisle list beneath them is where "rinsed", "no-salt-added" and
+   "low-sodium" get said.
 
 Document all four in the project README. The person following the plan needs
 them as much as the next agent editing it.
@@ -119,8 +131,20 @@ These guards exist because each corresponds to an error that actually shipped:
 |---|---|
 | Unknown ingredient `ref` → `KeyError` | A typo'd ref silently scores zero |
 | Ingredient missing any nutrient field → build aborts | Sodium summed as 0 while the site advertised a sodium target |
+| Unknown `config.json` limit key or direction → build aborts | One typo (`"sat_fat"`) silently disables every limit |
+| Recipe slug not `[a-z0-9-]` → build aborts | A slug is a filename: `../index` overwrites the landing page |
+| Meal naming an unknown recipe → aborts, naming day and slug | A day silently drops a meal and looks more achievable than it is |
 | Day totals computed from meals, never read from the file | Day totals that don't equal their own meals |
+| Grocery quantities summed from the recipes | A hand-typed list drifting from what the week actually uses |
 | Any day breaching a configured limit → **exit 1** | A portion change quietly breaks a target |
+
+Limits compare against **unrounded** totals, so a day at 15.951 g doesn't fail a
+16 g ceiling just because it displays as 16.0.
+
+**Chain the build with `&&` when committing.** Pages are written before the
+limit check runs, so the site stays inspectable on failure — but
+`python3 scripts/build.py; git add -A` would happily commit a breaching week.
+Use `python3 scripts/build.py && git add -A && git commit`.
 
 Never work around a guard by adding a fallback value. If an ingredient is
 missing sodium, find the sodium.

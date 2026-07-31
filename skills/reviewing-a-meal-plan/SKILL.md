@@ -29,9 +29,13 @@ finding nobody will act on.
 
 ### 1. Do day totals equal the sum of their meals?
 
-Re-add each day's four meals from the recipes' own figures. Any day that
-doesn't reconcile is either an arithmetic error or a silent inclusion — see
-check 3.
+Re-add each day's meals from the recipes' own figures. Any day that doesn't
+reconcile is either an arithmetic error or a silent inclusion — see check 3.
+
+**Tolerance:** reconcile to ±1 in the last displayed digit per component. A day
+total is the rounded sum of unrounded meals while each meal displays rounded, so
+a four-meal day can differ by up to 2 kcal or 0.2 g of protein from pure
+rounding. Opening findings on that is noise.
 
 ### 2. Does each recipe survive recomputation from its ingredients?
 
@@ -75,6 +79,23 @@ violation — the accurate finding is "missing or ambiguous doneness
 verification", and the fix is one clause, not a rewrite. Overstating this
 finding as CRITICAL discredits the rest of the review.
 
+### Reviewing a computed plan
+
+If the plan was built by **building-a-meal-plan-site**, checks 1 and 3 are
+tautologically green — the build sums days from meals and there is no `macros`
+field to drift. Don't spend the review there. The surfaces that *can* still be
+wrong are the ones a human typed:
+
+- **`display` vs `g`.** The line says "5¼ oz salmon"; the build prices `g: 150`.
+  Only the grams count. A mismatch misleads whoever is holding the scale, and
+  no guard catches it — check each `display` against its gram weight.
+- **The target chips** at the top of each sheet are hand-written labels, not
+  computed values. Compare them against the computed row beneath.
+- **`ingredients.json` itself.** Every macro descends from these per-100 g
+  numbers, so a wrong entry is wrong everywhere at once and reconciles
+  perfectly with itself. Spot-check the highest-volume entries against USDA.
+- **Raw-vs-cooked refs** — check 4 below, still the most consequential.
+
 ## Severity
 
 | | |
@@ -96,8 +117,10 @@ rather than from each other's findings, then reconcile — where they disagree o
 severity, the disagreement itself is the useful output. Overturning an
 overstated CRITICAL matters as much as confirming a real MAJOR.
 
-Write review output to a **gitignored** directory. Reviews cite lab values and
-personal targets.
+Write review output to a **gitignored** directory, and confirm the rule is real
+before writing — `git check-ignore -v <path>`. Reviews cite lab values and
+personal targets; a review in an unignored scratch dir is one `git add -A` from
+being published.
 
 ## After the review
 

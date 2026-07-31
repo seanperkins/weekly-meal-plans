@@ -47,8 +47,9 @@ use `reviewing-a-meal-plan` on its own.
 | `building-a-health-plan/references/` | How to screen supplements against a medication list. |
 | `building-a-meal-plan-site/assets/` | `build.py`, `pdf.sh`, `style.css`, and ~65 foods of USDA per-100 g seed data. |
 | `building-a-meal-plan-site/references/` | Full data model reference. |
+| `tests/` | 23 regression tests, one per defect found in review. `python3 tests/test_union.py && python3 tests/test_build.py` |
 
-## The two ideas worth stealing
+## The three ideas worth stealing
 
 **Every macro is computed from ingredient weights, never typed.** Nutrition
 lives in one per-100 g table; recipes reference it by ingredient and gram
@@ -62,12 +63,20 @@ that didn't equal their own meals, protein figures assuming cooked weights
 against recipes using raw ones, and a snack line claiming 0 g carb for a bowl
 of yogurt and berries.
 
+**Treat the export as hostile.** The advertised entry point is a file someone
+else gave you. Free text in a FHIR record — a lab name, a dosage line — is
+copied into the agent's context and drives medical guidance downstream, so a
+crafted record can forge a lab row or plant a fake instruction. Both extractors
+strip newlines and pipes, defang headings, and cap length before anything
+reaches the report, and the report opens by stating it is data, not
+instructions.
+
 **Multi-source health data double-counts.** An iPhone and a Watch both record
 the same walk. Summing inflates steps 40–80%; taking the best single source
-under-counts. The extractor unions the time intervals. On the export these
-skills were built from, naive summing reported 6,340 steps/day where the true
-figure was 4,563 — and a plan was written around a "return to form" that had
-never happened.
+under-counts. The extractor unions the time intervals in source-priority order.
+On the export these skills were built from, naive summing reported 6,340
+steps/day against a de-duplicated 4,531 — and a plan was written around a
+"return to form" that had never happened.
 
 ## Privacy
 

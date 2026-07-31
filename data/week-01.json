@@ -1,6 +1,8 @@
 {
   "week": 1,
   "subtitle": "Mediterranean rotation · macros computed from ingredients, not estimated",
+  "sheetNote": "Protein first &middot; 3 L water &middot; no alcohol",
+  "groceryNote": "Rinse every can of beans. The sodium figures on the week sheet assume you did — they use drained-and-rinsed values, which run about 40% below drained-only. Skip the rinse and each day lands roughly 300 mg higher.",
   "targets": [
     {
       "value": "~2,000",

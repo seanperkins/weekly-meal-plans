@@ -1,0 +1,48 @@
+{
+  "week": 1,
+  "subtitle": "starter week — replace with the real plan",
+  "sheetNote": "Shown under the week number. Put the week's one-line reminder here.",
+  "groceryNote": "Shown under the grocery list. Repeat any product assumption the numbers depend on — rinsed cans, no-salt-added tomatoes, low-sodium broth.",
+
+  "_comment": "targets are DISPLAY ONLY — hand-written labels for what the week aims at. The numbers the build actually enforces live in data/config.json under limits.",
+  "targets": [
+    { "value": "~2,000", "label": "calories" },
+    { "value": "150 g", "label": "protein" },
+    { "value": "30 g+", "label": "fiber" }
+  ],
+
+  "days": [
+    { "day": "Mon", "training": "Strength A", "strength": true,
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S1", "dinner": "roast-salmon-barley" },
+    { "day": "Tue", "training": "Zone 2",
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S2", "dinner": "roast-salmon-barley" },
+    { "day": "Wed", "training": "Rest",
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S1", "dinner": "roast-salmon-barley" },
+    { "day": "Thu", "training": "Strength B", "strength": true,
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S2", "dinner": "roast-salmon-barley" },
+    { "day": "Fri", "training": "Zone 2",
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S1", "dinner": "roast-salmon-barley" },
+    { "day": "Sat", "training": "Strength C", "strength": true,
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S2", "dinner": "roast-salmon-barley" },
+    { "day": "Sun", "training": "Long walk",
+      "breakfast": "protein-oats", "lunch": "chicken-chickpea-salad", "snack": "S1", "dinner": "roast-salmon-barley" }
+  ],
+
+  "panels": [
+    {
+      "title": "How to use this sheet",
+      "items": [
+        "Every macro below is computed from ingredient weights — nothing is typed.",
+        "Replace these three recipes with the real plan, then rerun the build."
+      ]
+    }
+  ],
+
+  "grocery": {
+    "Protein": ["chicken breast", "salmon fillets", "Greek yogurt", "cottage cheese", "whey isolate"],
+    "Produce": ["romaine", "cherry tomatoes", "cucumber", "broccoli", "mixed berries"],
+    "Pantry": ["rolled oats", "pearl barley", "canned chickpeas (rinse them)", "olive oil", "ground flaxseed", "almonds"]
+  },
+
+  "swaps": ["Salmon → trout or arctic char", "Barley → quinoa"]
+}

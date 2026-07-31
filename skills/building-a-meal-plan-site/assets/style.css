@@ -341,3 +341,9 @@ footer {
   .rule-big { font-size: 9.3pt; padding: 4px 6px; margin-bottom: 5px; }
   footer { font-size: 7.8pt; margin-top: 7px; padding-top: 4px; }
 }
+
+/* computed grocery quantities */
+.grocery-computed { width: 100%; border-collapse: collapse; margin: .4rem 0 .6rem; }
+.grocery-computed td { padding: .18rem 0; border-bottom: 1px solid var(--rule); }
+.grocery-computed .qty { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grocery-computed .approx { color: var(--muted); font-size: .85em; }

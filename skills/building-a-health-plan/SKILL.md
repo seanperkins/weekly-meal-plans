@@ -18,7 +18,7 @@ worse plan, however good its recipes are.
 
 ## The plan document
 
-Six sections, in this order. The order is the point — it puts the biggest
+Seven sections, in this order. The order is the point — it puts the biggest
 levers where they'll be read.
 
 1. **Safety header** — not medical advice; current diagnoses and medications;

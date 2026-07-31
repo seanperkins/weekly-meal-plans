@@ -26,6 +26,15 @@ Nutrient keys are any of `kcal protein carb fat fiber satfat sodium`.
 
 Omit the file and the defaults apply (satfat 16, sodium 2300).
 
+Limit keys are **validated at startup** against the seven nutrient names, and
+the direction against `min`/`max`. A typo (`"sat_fat"`, `"MAX"`) aborts the
+build rather than silently disabling the guard — which is what it used to do.
+
+`sheetNote` and `groceryNote` in the week file carry the one-line reminders
+under the week number and the grocery list. They live in data because they are
+plan-specific: hardcoding them shipped one person's health directives onto
+everybody else's site.
+
 ---
 
 ## `ingredients.json`
@@ -94,8 +103,16 @@ sodium disappears from the totals.
 
 One entry can hold interchangeable options, each with its own `qty`:
 
+Variant sets carry the **same required fields as any other recipe** — `code`,
+`name`, `category`, `time` — plus `variants`. The entry may be named anything;
+there is no required `"snacks"` key.
+
 ```jsonc
 "snacks": {
+  "code": "S",
+  "name": "Snacks",
+  "category": "Snack",
+  "time": "2 min",
   "isVariantSet": true,
   "variants": [
     { "code": "S1", "name": "Greek yogurt + berries",
@@ -137,8 +154,13 @@ A day references a variant by its `code` (`"snack": "S1"`).
 ```
 
 - **A day carries no macro fields.** Totals are computed from its four meals.
-- `breakfast`/`lunch`/`dinner` take recipe slugs. Anything that isn't a known
-  slug renders as plain text, so partial weeks are fine.
+- `breakfast`/`lunch`/`dinner` take recipe slugs, and **every one must
+  resolve**. Day totals are summed from the four meals, so a meal the build
+  cannot price would silently make the day look more achievable than it is;
+  an unknown slug aborts with the day and the slug named. (Sketching a week
+  with `"leftovers"` does not work — add a recipe, even a stub.)
+- `snack` is optional; omit it for a three-meal day. Slugs must match
+  `[a-z0-9][a-z0-9-]*` — they become filenames and links.
 - `breakfastOverride` maps `ref → replacement grams` for that day only — use it
   for a documented variation rather than duplicating a whole recipe.
 - `targets` is display only. The numbers the build *enforces* are in
@@ -152,10 +174,37 @@ page and the rest move to the archive.
 
 ## Grocery lists
 
-Under `grocery` in the week file, keyed by aisle. Quantities should come from
-summing the recipes actually used that week, not from rounding up by feel.
+The grocery page has two parts.
 
-Repeat the product assumptions the numbers depend on — "canned chickpeas,
-*rinsed*", "no-salt-added crushed tomatoes", "low-sodium broth". The ingredient
-table assumes them; the shopping trip is where that assumption is either kept
-or broken.
+**"What the week needs" is computed** — the build sums every ingredient across
+the week's meals and prints gram totals with an ounce/pound approximation. You
+do not write it and you cannot get it wrong. Pantry seasonings (salt, spices,
+garlic, acids) are excluded by the `PANTRY` set in `build.py`; they are counted
+in the macros, they just aren't worth a gram figure on a shopping list.
+
+**`grocery` in the week file is the optional aisle-organized list** on top of
+that — the human shopping view, and the place to record the *product
+assumptions the numbers depend on*: "canned chickpeas, **rinsed**",
+"no-salt-added crushed tomatoes", "low-sodium broth". The ingredient table
+assumes them; the shopping trip is where that assumption is kept or broken.
+Quantities here are prose — the computed table above is the authority.
+
+---
+
+## HTML vs text fields
+
+**Some fields are raw HTML sinks and some are escaped.** This is deliberate —
+panels and notes legitimately carry `<strong>`, `<em>`, `&mdash;` — but it means
+the two tiers are not interchangeable.
+
+| Escaped (safe for any text) | Raw HTML (markup renders) |
+|---|---|
+| recipe `name`, week `subtitle`, grocery section titles, page titles, snack `code`/`name` on the sheet | `panels` (all fields), `swaps`, `grocery` items, `method` steps, ingredient `display`, `note`, `variantNote`, `extra`, variant `detail`, `targets`, `day`, `training`, `sheetNote`, `groceryNote`, config `tagline` and `plugin.body` |
+
+Two consequences:
+
+- **A literal `<` or `&` in a raw field breaks the page.** Write `reduce until
+  &lt;¼ cup remains`, not `< 1/4 cup`.
+- **Never populate a raw field from content you did not author.** These pages
+  are committed and published; text that arrived from a third party (a shared
+  export, a scraped recipe) must not land in one.
