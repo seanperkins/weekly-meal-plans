@@ -47,8 +47,11 @@ Output is Markdown on stdout. Add --json to also write machine-readable output.
 """
 
 import argparse
+import bisect
 import json
+import math
 import pathlib
+import re
 import sys
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -120,19 +123,31 @@ SLEEP_ASLEEP = {
 
 
 def clean(s, cap=60):
-    """Make a third-party string safe to drop into a Markdown table cell.
+    """Make a third-party string safe to drop into the report.
 
-    Values like `unit` and `workoutActivityType` come out of a file someone
-    else wrote. Unescaped, a newline plus a pipe forges additional table rows,
-    and a fabricated heading ("## SYSTEM NOTE ...") lands in the context of an
-    agent that goes on to write files and publish a site. Collapse whitespace,
-    neutralize the table delimiter, and cap the length.
+    Everything here came out of a file someone else authored. Three separate
+    hazards, all reproduced against real payloads:
+
+    - **Structure forgery.** A newline plus pipes forges extra table rows; a
+      leading '#' forges a Markdown heading. Both let a crafted record invent a
+      lab result the pipeline then derives medical guidance from.
+    - **Control characters.** ANSI escapes survive whitespace collapsing and can
+      repaint a terminal -- hiding the "this is data" banner or overwriting a
+      row -- because str.split() does not treat \x1b as whitespace.
+    - **Unbounded length.** Long values push real content off the line.
+
+    The guarantee is "cannot forge table structure, headings, or terminal
+    output". It is NOT "safe to render as HTML": Markdown links and raw tags
+    pass through, which is correct for a Markdown-to-file pipeline.
     """
     if s is None:
         return ""
-    s = " ".join(str(s).split())          # kills newlines and runs of space
+    s = re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", str(s))   # C0/C1, incl. ANSI ESC
+    s = s.replace("\u2028", " ").replace("\u2029", " ").replace("\u0085", " ")
+    s = " ".join(s.split())
     s = s.replace("|", "/").replace("`", "'")
-    return s[:cap] + ("…" if len(s) > cap else "")
+    s = s.lstrip("#").lstrip()                            # no forged headings
+    return s[:cap] + ("\u2026" if len(s) > cap else "")
 
 
 def parse_dt(s):
@@ -153,6 +168,7 @@ def summarize(export_xml, months):
     workouts = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
     units = {}
     export_date = None
+    skipped = 0  # non-finite values rejected at parse time
     latest = {}  # metric -> (datetime, value) most recent reading
 
     # Keep a handle on the root so we can detach the emptied children. clear()
@@ -188,6 +204,12 @@ def summarize(export_xml, months):
                         label, how = METRICS[short]
                         try:
                             val = float(el.get("value"))
+                            # "nan"/"inf" parse fine, poison every mean they
+                            # touch, and crash fmt()'s int() after the whole
+                            # 400 MB file has already streamed.
+                            if not math.isfinite(val):
+                                val = None
+                                skipped += 1
                         except (TypeError, ValueError):
                             val = None
                         if val is not None:
@@ -230,19 +252,28 @@ def summarize(export_xml, months):
         "workouts": workouts,
         "units": units,
         "latest": latest,
+        "skipped": skipped,
     }
 
 
 def _inside(covered, t):
-    """Is instant `t` within any already-claimed interval?"""
-    return any(cs <= t < ce for cs, ce in covered)
+    """Is instant `t` within any already-claimed interval? (covered is sorted)"""
+    i = bisect.bisect_right(covered, t, key=lambda c: c[0]) - 1
+    return i >= 0 and covered[i][0] <= t < covered[i][1]
 
 
 def _uncovered_seconds(start, end, covered):
-    """Seconds of [start, end) not already inside `covered` (sorted, merged)."""
+    """Seconds of [start, end) not already inside `covered` (sorted, disjoint).
+
+    bisect skips straight to the first interval that can overlap. Walking the
+    whole list made a day of sparse samples quadratic: a watch taken off and on
+    all day grows `covered` to O(n), and an 18-month run measured out to minutes
+    with no progress output to show it was not hung.
+    """
     total = 0.0
     cur = start
-    for cs, ce in covered:
+    i = max(0, bisect.bisect_right(covered, start, key=lambda c: c[0]) - 1)
+    for cs, ce in covered[i:]:
         if ce <= cur:
             continue
         if cs >= end:
@@ -258,14 +289,40 @@ def _uncovered_seconds(start, end, covered):
 
 
 def _claim(covered, start, end):
-    """Add [start, end) to `covered`, returning a sorted merged interval list."""
-    merged = []
-    for s, e in sorted(covered + [(start, end)]):
-        if merged and s <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], e))
-        else:
-            merged.append([s, e])
-    return [(s, e) for s, e in merged]
+    """Insert [start, end) into the sorted disjoint list `covered`, in place.
+
+    Locates the insertion point with bisect and merges only the neighbours it
+    actually touches, instead of re-sorting the whole list on every record.
+    """
+    i = bisect.bisect_left(covered, (start, end))
+    lo = i
+    while lo > 0 and covered[lo - 1][1] >= start:
+        lo -= 1
+    hi = i
+    while hi < len(covered) and covered[hi][0] <= end:
+        hi += 1
+    if lo < hi:
+        start = min(start, covered[lo][0])
+        end = max(end, max(c[1] for c in covered[lo:hi]))
+    covered[lo:hi] = [(start, end)]
+    return covered
+
+
+def _instant_span(instants, start, end):
+    """The [first, last] range of already-counted instants inside [start, end).
+
+    A zero-length sample proves its source was measuring at that moment but
+    claims no duration, so a later lower-priority *span* covering the same walk
+    was counted in full on top of it -- 12 watch instants plus one phone span
+    returned 2350 where the truth was ~1200. Two or more instants inside a span
+    do bound a genuinely measured stretch, so that stretch counts as claimed.
+    One instant bounds nothing and is ignored.
+    """
+    if len(instants) < 2:
+        return None
+    i = bisect.bisect_left(instants, start)
+    j = bisect.bisect_left(instants, end)
+    return (instants[i], instants[j - 1]) if j - i >= 2 else None
 
 
 def union_day(records):
@@ -278,31 +335,41 @@ def union_day(records):
     starts win. A record contributes only the fraction of its value lying in
     time no higher-priority record already claimed.
 
-    Sorting by start time instead -- as an earlier version of this function did
-    -- makes rank a tiebreaker on identical timestamps only, which in practice
-    never fire: two devices essentially never start a sample in the same
-    second, so a three-second head start handed the whole walk to whichever
-    device happened to wake first.
+    Sorting by start time instead -- as an earlier version did -- makes rank a
+    tiebreaker on identical timestamps only, which in practice never fire: two
+    devices essentially never start a sample in the same second, so a
+    three-second head start handed the whole walk to whichever woke first.
 
     Zero-length records mark an instant rather than a span. They are counted
-    once per distinct instant, and skipped entirely if a longer record already
-    covers that instant -- without this, a day recorded by two devices as
-    zero-length samples sums both copies and the de-duplication contributes
-    exactly nothing.
+    once per distinct instant, skipped if a longer record already covers that
+    instant, and -- where two or more fall inside a later span -- the stretch
+    they bound counts as already measured, so a lower-priority span over the
+    same walk cannot be stacked on top of them.
+
+    A record whose end precedes its start is malformed and is dropped, not
+    silently counted as a point.
     """
     total = 0.0
-    covered = []
-    instants = set()
+    covered = []          # sorted, disjoint [start, end) already counted
+    instants = []         # sorted instants counted from zero-length samples
+    seen = set()
     for start, end, val, _rank in sorted(records, key=lambda r: (r[3], r[0])):
-        if end <= start:
-            if start in instants or _inside(covered, start):
+        if end < start:
+            continue
+        if end == start:
+            if start in seen or _inside(covered, start):
                 continue
-            instants.add(start)
+            seen.add(start)
+            bisect.insort(instants, start)
             total += val
             continue
         span = (end - start).total_seconds()
-        total += val * _uncovered_seconds(start, end, covered) / span
-        covered = _claim(covered, start, end)
+        free = _uncovered_seconds(start, end, covered)
+        bounded = _instant_span(instants, start, end)
+        if bounded:
+            free = max(0.0, free - _uncovered_seconds(bounded[0], bounded[1], covered))
+        total += val * free / span
+        _claim(covered, start, end)
     return total
 
 
@@ -410,14 +477,21 @@ def report(data, months):
         if short not in per_day:
             continue
         vals = {m: sum(days) / len(days) for m, days in per_day[short].items()}
-        activity.append((f"{label} /day", vals))
+        days_n = {m: len(d) for m, d in per_day[short].items()}
+        # Carry each metric's OWN denominator in its label. A single shared row
+        # described StepCount's day count while every mean divided by its own,
+        # so a metric recorded on 5 of 28 days read as a 28-day habit.
+        lo, hi = min(days_n.values()), max(days_n.values())
+        span = f"{hi}d" if lo == hi else f"{lo}-{hi}d"
+        activity.append((f"{label} /day ({span})", vals))
     if activity:
         # A mean over "days the watch was worn" is not a daily habit. The
         # nutrition table has always printed its denominator; activity needs
         # the same or a 10-days-recorded month reads as a full one.
-        ref = per_day.get("StepCount") or next(
-            (per_day[k] for k in per_day if not k.startswith("Dietary")), {})
-        activity.append(("days recorded", {m: float(len(d)) for m, d in ref.items()}))
+        w("Each activity row carries the number of days that metric was actually "
+          "recorded, in parentheses. A mean over the days a device happened to "
+          "be worn is not a daily habit.")
+        w("")
     table("Activity — daily average", activity)
 
     # ---- workouts -------------------------------------------------------

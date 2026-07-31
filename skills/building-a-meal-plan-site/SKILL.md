@@ -63,13 +63,20 @@ Full field reference: `references/data-model.md`.
 Copy the assets into the new project and build:
 
 ```sh
-cp assets/build.py assets/pdf.sh    <project>/scripts/
-cp assets/style.css                 <project>/assets/
-cp assets/ingredients.seed.json     <project>/data/ingredients.json
-cp assets/recipes.seed.json         <project>/data/recipes.json
-cp assets/week-01.seed.json         <project>/data/week-01.json
+A="${CLAUDE_PLUGIN_ROOT:?}/skills/building-a-meal-plan-site/assets"
+mkdir -p scripts assets data
+
+cp "$A/build.py" "$A/pdf.sh"        scripts/
+cp "$A/style.css"                   assets/
+cp "$A/ingredients.seed.json"       data/ingredients.json
+cp "$A/recipes.seed.json"           data/recipes.json
+cp "$A/week-01.seed.json"           data/week-01.json
 python3 scripts/build.py
 ```
+
+Run this from the new project's root. The directories do not exist yet, hence
+the `mkdir -p`; the assets live in the installed plugin, not in your project,
+hence `$A`.
 
 **Copy all three seeds.** The build needs a recipes file and at least one week
 file; without them it aborts. The recipe and week seeds are throwaway
@@ -135,7 +142,8 @@ These guards exist because each corresponds to an error that actually shipped:
 | Recipe slug not `[a-z0-9-]` → build aborts | A slug is a filename: `../index` overwrites the landing page |
 | Meal naming an unknown recipe → aborts, naming day and slug | A day silently drops a meal and looks more achievable than it is |
 | Day totals computed from meals, never read from the file | Day totals that don't equal their own meals |
-| Grocery quantities summed from the recipes | A hand-typed list drifting from what the week actually uses |
+| Grocery quantities summed as whole batches | A hand-typed list drifting from the recipes — or a computed one telling you to buy half a pot |
+| Every data string escaped, inline formatting restored | A shared recipe putting `<script>` on the published page |
 | Any day breaching a configured limit → **exit 1** | A portion change quietly breaks a target |
 
 Limits compare against **unrounded** totals, so a day at 15.951 g doesn't fail a

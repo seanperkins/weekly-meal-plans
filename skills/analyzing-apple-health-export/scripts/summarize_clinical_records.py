@@ -26,27 +26,38 @@ Interpretation notes that the output depends on:
 
 import argparse
 import json
+import math
 import pathlib
+import re
 import sys
 from collections import defaultdict
 
 
 def clean(s, cap=80):
-    """Make a third-party FHIR string safe to drop into the report.
+    """Make a third-party string safe to drop into the report.
 
-    Every name below comes from a document someone else authored. A `code.text`
-    containing a newline and a pipe forges an entire extra lab row -- a fake
-    result the rest of this pipeline then derives medical guidance from -- and
-    free text containing a fabricated heading lands in the context of an agent
-    that goes on to write files and publish a site. Collapse whitespace,
-    neutralize the table delimiter and Markdown headings, and cap the length.
+    Everything here came out of a file someone else authored. Three separate
+    hazards, all reproduced against real payloads:
+
+    - **Structure forgery.** A newline plus pipes forges extra table rows; a
+      leading '#' forges a Markdown heading. Both let a crafted record invent a
+      lab result the pipeline then derives medical guidance from.
+    - **Control characters.** ANSI escapes survive whitespace collapsing and can
+      repaint a terminal -- hiding the "this is data" banner or overwriting a
+      row -- because str.split() does not treat \x1b as whitespace.
+    - **Unbounded length.** Long values push real content off the line.
+
+    The guarantee is "cannot forge table structure, headings, or terminal
+    output". It is NOT "safe to render as HTML": Markdown links and raw tags
+    pass through, which is correct for a Markdown-to-file pipeline.
     """
     if s is None:
         return ""
-    s = " ".join(str(s).split())
+    s = re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", str(s))   # C0/C1, incl. ANSI ESC
+    s = s.replace("\u2028", " ").replace("\u2029", " ").replace("\u0085", " ")
+    s = " ".join(s.split())
     s = s.replace("|", "/").replace("`", "'")
-    if s.startswith("#"):
-        s = s.lstrip("#").lstrip()
+    s = s.lstrip("#").lstrip()                            # no forged headings
     return s[:cap] + ("\u2026" if len(s) > cap else "")
 
 
@@ -73,16 +84,24 @@ def load(path):
         return None
 
 
+def _iso(v):
+    """Accept only a YYYY-MM-DD prefix. Dates are interpolated into the report
+    without escaping, and a 10-character slice of arbitrary text can carry
+    pipes -- enough to forge table columns."""
+    t = str(v)[:10]
+    return t if re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) else ""
+
+
 def effective_date(r):
     for key in ("effectiveDateTime", "issued", "authoredOn", "recordedDate",
                 "onsetDateTime"):
         if r.get(key):
-            return str(r[key])[:10]
+            return _iso(r[key])
     period = r.get("effectivePeriod") or {}
     # NOT "?": ord('?') == 63 > ord('9') == 57, so a literal '?' sorts ABOVE
     # every real date and an undated record becomes the "latest" result --
     # driving the headline value and the out-of-range section. Empty sorts last.
-    return str(period.get("start", ""))[:10] or ""
+    return _iso(period.get("start", "")) or ""
 
 
 def collect(folder):
@@ -97,7 +116,12 @@ def collect(folder):
         date = effective_date(r)
 
         if kind == "Observation":
-            name = clean(txt(r, "code")) or "(unnamed test)"
+            raw_name = txt(r, "code") or ""
+            name = clean(raw_name) or "(unnamed test)"
+            # Two names sharing their first 80 characters truncate to the same
+            # string and would merge into one interleaved history. Key on the
+            # full text; display the cleaned, capped version.
+            key = (raw_name or name)[:400]
             val = r.get("valueQuantity")
             if not val or val.get("value") is None:
                 continue  # non-numeric result (culture, sample site, narrative)
@@ -107,9 +131,23 @@ def collect(folder):
             if ranges:
                 lo = (ranges[0].get("low") or {}).get("value")
                 hi = (ranges[0].get("high") or {}).get("value")
+                # Only numeric bounds may drive a flag or print unescaped.
+                lo = lo if isinstance(lo, (int, float)) and not isinstance(lo, bool) else None
+                hi = hi if isinstance(hi, (int, float)) and not isinstance(hi, bool) else None
+                if lo is not None and not math.isfinite(lo):
+                    lo = None
+                if hi is not None and not math.isfinite(hi):
+                    hi = None
+            # valueQuantity.value is schema-numeric but the file may say
+            # anything; a string here reached the table uncleaned and could
+            # forge columns. Keep real numbers as numbers, sanitize the rest.
             v = val["value"]
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                v = clean(v, 24)
+            elif not math.isfinite(v):
+                v = clean(str(v), 24)
             flag = ""
-            if isinstance(v, (int, float)):
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
                 if hi is not None and v > hi:
                     flag = "HIGH"
                 elif lo is not None and v < lo:
@@ -121,7 +159,7 @@ def collect(folder):
                 rng = f"<{hi}"
             elif lo is not None:
                 rng = f">{lo}"
-            labs[name].append((date, v, unit, rng, flag))
+            labs.setdefault(key, (name, []))[1].append((date, v, unit, rng, flag))
 
         elif kind == "Condition":
             conditions.append((date, clean(txt(r, "code")) or "(unnamed)",
@@ -134,7 +172,7 @@ def collect(folder):
             di = r.get("dosageInstruction") or []
             if di:
                 instr = clean(di[0].get("text"), 160)
-            meds.append((date, name, r.get("status", ""), instr))
+            meds.append((date, name, clean(r.get("status", ""), 16), instr))
 
         elif kind == "AllergyIntolerance":
             allergies.append((date, clean(txt(r, "code")) or "(unnamed)"))
@@ -164,8 +202,8 @@ def report(labs, conditions, meds, allergies):
     w("")
     w("| test | latest | unit | ref range | flag | date | prior values |")
     w("|---|---|---|---|---|---|---|")
-    ordered = sorted(labs.items(),
-                     key=lambda kv: max(r[0] for r in kv[1]), reverse=True)
+    ordered = sorted(labs.values(),
+                     key=lambda nr: max(r[0] for r in nr[1]), reverse=True)
     for name, rows in ordered:
         rows = sorted(rows, key=lambda r: r[0], reverse=True)
         date, v, unit, rng, flag = rows[0]
@@ -174,7 +212,7 @@ def report(labs, conditions, meds, allergies):
         w(f"| {name} | {v} | {unit} | {rng or '—'} | {mark} | {date or 'undated'} | {prior} |")
     w("")
 
-    newest = {n: sorted(r, key=lambda x: x[0], reverse=True)[0] for n, r in labs.items()}
+    newest = {n: sorted(r, key=lambda x: x[0], reverse=True)[0] for n, r in labs.values()}
     # An undated row is not evidence about "most recent" either way -- exclude
     # it rather than let it stand in for a current draw.
     abnormal = [(n, row) for n, row in newest.items() if row[4] and row[0]]
@@ -237,7 +275,9 @@ def main():
         sys.exit(f"found no FHIR resources in {folder}")
     md = report(labs, conditions, meds, allergies)
     if args.out:
-        pathlib.Path(args.out).write_text(md, encoding="utf-8")
+        dest = pathlib.Path(args.out)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(md, encoding="utf-8")
         print(f"wrote {args.out} ({len(md):,} bytes) — contains PHI, keep it gitignored")
     else:
         print(md)

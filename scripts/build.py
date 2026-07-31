@@ -12,6 +12,7 @@ re-run this script, commit. Nothing else needs touching.
 """
 
 import json
+import math
 import pathlib
 import re
 import html
@@ -30,7 +31,10 @@ def _config():
     of quietly shipping -- main() exits 1 on any breach.
     """
     path = DATA / "config.json"
-    cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"config.json is not valid JSON: {e}")
     cfg.setdefault("site_title", "Weekly Meal Plans")
     cfg.setdefault("tagline", "One sheet per week, recipes behind every link.")
     # nutrient -> (limit, direction). "max" flags at or above; "min" flags below.
@@ -42,13 +46,17 @@ def _config():
     # built around -- in the one file every new user is told to hand-edit.
     if not isinstance(cfg["limits"], dict):
         raise SystemExit('config.json: "limits" must be an object')
+    if not cfg["limits"]:
+        print("  note: config.json sets no limits — no per-day ceilings enforced.")
     for k, spec in cfg["limits"].items():
         if k not in KEYS:
             raise SystemExit(
                 f"config.json: unknown limit nutrient {k!r}.\n"
                 f"  valid: {', '.join(KEYS)}")
+        num_ok = (isinstance(spec[0], (int, float)) and not isinstance(spec[0], bool)
+                  and math.isfinite(spec[0])) if isinstance(spec, (list, tuple)) and spec else False
         if not (isinstance(spec, (list, tuple)) and len(spec) == 2
-                and isinstance(spec[0], (int, float)) and spec[1] in ("min", "max")):
+                and num_ok and spec[1] in ("min", "max")):
             raise SystemExit(
                 f'config.json: limits[{k!r}] must be [number, "min"|"max"], got {spec!r}')
     return cfg
@@ -57,6 +65,30 @@ def _config():
 CONFIG = _config()
 SITE_TITLE = CONFIG["site_title"]
 TAGLINE = CONFIG["tagline"]
+
+
+# Text from data/ lands in a committed, published page. Escaping everything
+# breaks the plan legitimately using <strong>/<em>/&mdash; in panels and notes;
+# escaping nothing means a recipe imported from anywhere executes script in the
+# published site. So: escape, then re-permit a fixed inline set. There is no
+# attribute in the allowlist, so no href/src/on* can survive.
+INLINE_OK = ("strong", "b", "em", "i", "sup", "sub", "code", "small", "br")
+_TAG = re.compile(r"&lt;(/?)(" + "|".join(INLINE_OK) + r")\s*/?&gt;", re.I)
+_ENTITY = re.compile(r"&amp;((?:[a-zA-Z][a-zA-Z0-9]{1,31}|#\d{1,6}|#x[0-9a-fA-F]{1,6}));")
+
+
+def rich(v):
+    """Escape a data-supplied string, then restore a safe inline subset.
+
+    `<strong>x</strong>` and `&mdash;` survive; `<img onerror=…>`,
+    `<script>`, and every attribute do not.
+    """
+    if v is None:
+        return ""
+    out = html.escape(str(v))
+    out = _TAG.sub(lambda m: f"<{m.group(1)}{m.group(2).lower()}>", out)
+    out = _ENTITY.sub(lambda m: f"&{m.group(1)};", out)
+    return out
 
 
 def read(name):
@@ -130,17 +162,22 @@ def attach_macros(recipes, ING):
 
 
 def snack_lookup(recipes):
-    """code -> variant, across every variant set in recipes.json.
+    """code -> (owning slug, variant), across every variant set in recipes.json.
 
     Any entry with isVariantSet works; there is no required entry named
     "snacks". Hardcoding that name meant a project without one died on a bare
     KeyError before rendering a single page.
     """
     out = {}
-    for r in recipes.values():
+    for slug, r in recipes.items():
         if r.get("isVariantSet"):
             for v in r.get("variants", []):
-                out[v["code"]] = v
+                if v["code"] in out:
+                    raise SystemExit(
+                        f'recipes.json: duplicate variant code {v["code"]!r} in '
+                        f'{slug!r} and {out[v["code"]][0]!r}. Codes address a '
+                        f'single variant from a week file, so they must be unique.')
+                out[v["code"]] = (slug, v)
     return out
 
 
@@ -179,7 +216,7 @@ def compute_day(d, recipes, ING):
             raise SystemExit(
                 f"{where}: snack {code!r} is not a variant code in recipes.json.\n"
                 f"  known codes: {', '.join(sorted(snacks)) or '(none defined)'}")
-        sm = macros_from_qty(snacks[code]["qty"], ING)
+        sm = macros_from_qty(snacks[code][1]["qty"], ING)
         add(total, sm); parts.append(("snack", sm))
 
     meal("dinner")
@@ -245,23 +282,23 @@ def recipe_page(slug, r):
                     f'{x["sodium"]:,} mg sodium')
         variants = "".join(
             f'<div class="variant"><div class="vh">{v["code"]} — {v["name"]}</div>'
-            f'<div class="vm">{vm(v)}</div><div>{v["detail"]}</div></div>'
+            f'<div class="vm">{vm(v)}</div><div>{rich(v["detail"])}</div></div>'
             for v in r["variants"]
         )
         main = f'<div class="sec"><h2>Options</h2>{variants}</div>'
         if r.get("extra"):
             main += f'<div class="note">{r["extra"]}</div>'
     else:
-        ing = "".join(f'<li>{q["display"]}</li>' for q in r.get("qty", []))
-        met = "".join(f"<li>{s}</li>" for s in r["method"])
+        ing = "".join(f'<li>{rich(q["display"])}</li>' for q in r.get("qty", []))
+        met = "".join(f"<li>{rich(s)}</li>" for s in r["method"])
         main = f"""  <div class="cols">
     <div><h2>Ingredients</h2><ul>{ing}</ul></div>
     <div><h2>Method</h2><ol>{met}</ol></div>
   </div>"""
         if r.get("variantNote"):
-            main += f'\n  <div class="note">{r["variantNote"]}</div>'
+            main += f'\n  <div class="note">{rich(r["variantNote"])}</div>'
         if r.get("note"):
-            main += f'\n  <div class="note">{r["note"]}</div>'
+            main += f'\n  <div class="note">{rich(r["note"])}</div>'
 
     body = f"""  <a class="crumb" href="../recipes/index.html">&larr; All recipes</a>
   <header>
@@ -314,7 +351,7 @@ def meal_cell(recipes, slug, note=None):
     if slug not in recipes:
         return html.escape(slug)
     name = recipes[slug]["name"]
-    extra = f' <em>({note})</em>' if note else ""
+    extra = f' <em>({rich(note)})</em>' if note else ""
     return f'<a href="../../recipes/{slug}.html">{html.escape(name)}</a>{extra}'
 
 
@@ -324,19 +361,24 @@ def week_sheet(w, recipes):
     pdf_btn = (f'\n    <a class="btn" href="{pdf_name}">Download PDF</a>'
                if (ROOT / "weeks" / f"week-{n:02d}" / pdf_name).exists() else "")
     chips = "".join(
-        f'<div class="chip"><span class="n">{t["value"]}</span><span class="l">{t["label"]}</span></div>'
+        f'<div class="chip"><span class="n">{rich(t["value"])}</span><span class="l">{rich(t["label"])}</span></div>'
         for t in w["targets"]
     )
 
     rows = []
+    snacks = snack_lookup(recipes)
     for d in w["days"]:
         cls = ' class="strength"' if d.get("strength") else ""
-        sv = snack_lookup(recipes)[d["snack"]]
-        snack_html = (f'<a href="../../recipes/snacks.html">'
-                      f'{html.escape(sv["code"])} {html.escape(sv["name"])}</a>')
+        code = d.get("snack")
+        if code is None:
+            snack_html = '<span class="nosnack">&mdash;</span>'
+        else:
+            owner, sv = snacks[code]
+            snack_html = (f'<a href="../../recipes/{owner}.html">'
+                          f'{html.escape(sv["code"])} {html.escape(sv["name"])}</a>')
         c = d["computed"]
         rows.append(f"""      <tr{cls}>
-        <td class="day">{d["day"]}<span class="train">{d["training"]}</span></td>
+        <td class="day">{rich(d["day"])}<span class="train">{rich(d.get("training",""))}</span></td>
         <td>{meal_cell(recipes, d["breakfast"], d.get("breakfastNote"))}</td>
         <td>{meal_cell(recipes, d["lunch"], d.get("lunchNote"))}</td>
         <td>{snack_html}</td>
@@ -347,14 +389,14 @@ def week_sheet(w, recipes):
 
     panels = []
     for p in w["panels"]:
-        inner = f'<h2>{p["title"]}</h2>'
+        inner = f'<h2>{rich(p["title"])}</h2>'
         if p.get("highlight"):
-            inner += f'<div class="rule-big">{p["highlight"]}</div>'
+            inner += f'<div class="rule-big">{rich(p["highlight"])}</div>'
         if p.get("items"):
-            inner += "<ul>" + "".join(f"<li>{i}</li>" for i in p["items"]) + "</ul>"
+            inner += "<ul>" + "".join(f"<li>{rich(i)}</li>" for i in p["items"]) + "</ul>"
         if p.get("subtitle"):
-            inner += f'<h2 style="margin-top:10px">{p["subtitle"]}</h2>'
-            inner += "<ul>" + "".join(f"<li>{i}</li>" for i in p.get("subitems", [])) + "</ul>"
+            inner += f'<h2 style="margin-top:10px">{rich(p["subtitle"])}</h2>'
+            inner += "<ul>" + "".join(f"<li>{rich(i)}</li>" for i in p.get("subitems", [])) + "</ul>"
         panels.append(f"<div>{inner}</div>")
 
     body = f"""  <a class="crumb" href="../../index.html">&larr; All weeks</a>
@@ -365,7 +407,7 @@ def week_sheet(w, recipes):
   </div>
   <header>
     <h1>Week {n}</h1>
-    <div class="sub">{w.get("sheetNote", "")}</div>
+    <div class="sub">{rich(w.get("sheetNote", ""))}</div>
   </header>
 
   <div class="targets">{chips}</div>
@@ -389,40 +431,68 @@ def week_sheet(w, recipes):
                 description=f"Week {n} meal plan: 7 days, macros and recipe links.")
 
 
-# Ingredients that are pantry staples or seasoning: real, counted in the
-# macros, but not worth a gram figure on a shopping list.
-PANTRY = {"salt-added", "spices-dry", "cornstarch", "garlic", "ginger",
-          "lemon-juice", "vinegar", "mustard-dijon", "cocoa-powder", "honey"}
+# Seasonings and staples: counted in the macros, not worth a gram figure on a
+# shopping list. Overridable per project via config.json "pantry", because
+# hardcoding one person's ingredient keys here is the same defect as hardcoding
+# their week subtitle -- a user with "kosher-salt" gets salt on the list, and a
+# user who genuinely needs to buy honey silently doesn't.
+PANTRY = set(CONFIG.get("pantry", [
+    "salt-added", "spices-dry", "cornstarch", "garlic", "ginger",
+    "lemon-juice", "vinegar", "mustard-dijon", "cocoa-powder", "honey"]))
 
 
-def week_ingredients(w, recipes, ING):
-    """Total grams of each ingredient the week actually consumes.
+def week_ingredients(w, recipes):
+    """Grams of each ingredient you must BUY to cook this week.
 
-    This is what makes the grocery page's "computed from the recipes" subtitle
-    true. It was a hand-typed list making that claim, which is exactly the
-    drift this project's whole data model exists to prevent -- the quantities
-    could disagree with the recipes and nothing would notice.
+    This is deliberately not "grams eaten". A recipe with servings > 1 is cooked
+    as one pot: scheduling a 4-serving chili on two days still means buying the
+    whole 567 g of turkey and eating half of it later. Dividing by servings --
+    which is correct for macros, and which this function originally did -- told
+    the shopper to buy 284 g, half of what the method requires, on a page whose
+    own subtitle calls itself computed and authoritative.
+
+    So: batches = ceil(occurrences / servings), and each batch costs the full
+    ingredient list. Returns (totals, leftovers) where leftovers maps a slug to
+    the number of cooked-but-unscheduled servings, so the page can say so.
     """
     snacks = snack_lookup(recipes)
     totals = {}
+    uses = {}                      # slug -> times scheduled
+    overrides = {}                 # slug -> [per-occurrence override maps]
 
-    def take(qty, servings=1, override=None):
+    def take(qty, mult=1.0, override=None):
         for line in qty or []:
             g = (override or {}).get(line["ref"], line["g"])
-            totals[line["ref"]] = totals.get(line["ref"], 0.0) + g / (servings or 1)
+            totals[line["ref"]] = totals.get(line["ref"], 0.0) + g * mult
 
     for d in w["days"]:
         for kind in ("breakfast", "lunch", "dinner"):
             slug = d.get(kind)
             if slug in recipes:
-                r = recipes[slug]
-                take(r.get("qty"), r.get("servings", 1),
-                     d.get("breakfastOverride") if kind == "breakfast" else None)
-        if d.get("snack") in snacks:
-            take(snacks[d["snack"]]["qty"])
+                uses[slug] = uses.get(slug, 0) + 1
+                ov = d.get(f"{kind}Override")
+                if ov:
+                    overrides.setdefault(slug, []).append(ov)
+        code = d.get("snack")
+        if code in snacks:
+            take(snacks[code][1]["qty"])
 
-    return {ref: g for ref, g in sorted(
-        totals.items(), key=lambda kv: -kv[1]) if ref not in PANTRY}
+    leftovers = {}
+    for slug, n in uses.items():
+        r = recipes[slug]
+        servings = r.get("servings", 1) or 1
+        batches = -(-n // servings)          # ceil division
+        # A per-day override only makes sense for a single-serving recipe; for a
+        # batch there is one pot, so the override cannot change what you buy.
+        ov = overrides.get(slug, [None])[0] if servings == 1 and n == 1 else None
+        take(r.get("qty"), batches, ov)
+        spare = batches * servings - n
+        if spare:
+            leftovers[slug] = (r.get("name", slug), spare)
+
+    ordered = {ref: g for ref, g in sorted(totals.items(), key=lambda kv: -kv[1])
+               if ref not in PANTRY}
+    return ordered, leftovers
 
 
 def amount(grams):
@@ -439,21 +509,27 @@ def week_grocery(w, recipes=None, ING=None):
     secs = []
 
     if recipes is not None:
-        used = week_ingredients(w, recipes, ING)
+        used, leftovers = week_ingredients(w, recipes)
         rows = "".join(
             f'<tr><td>{html.escape(ING[ref]["name"])}</td>'
             f'<td class="qty">{amount(g)}</td></tr>'
             for ref, g in used.items())
+        note = ("Quantities to <em>buy</em>, summed from this week&rsquo;s recipes. "
+                "A recipe that serves more than one is counted as whole batches, "
+                "because you cook the pot once. Seasonings and pantry staples are "
+                "not listed.")
+        if leftovers:
+            spare = "; ".join(f"{html.escape(name)} &times;{n}"
+                              for name, n in sorted(leftovers.values()))
+            note += f" Cooking this list leaves spare servings: {spare}."
         secs.append(
-            '<div class="sec"><h2>What the week needs</h2>'
+            '<div class="sec"><h2>What to buy</h2>'
             '<table class="grocery-computed"><tbody>' + rows + '</tbody></table>'
-            '<div class="note">Summed from the recipes on this week\'s sheet — '
-            'buy a little over. Seasonings and pantry staples are not listed.</div>'
-            '</div>')
+            f'<div class="note">{note}</div></div>')
     for title, items in w.get("grocery", {}).items():
-        lis = "".join(f"<li>{i}</li>" for i in items)
+        lis = "".join(f"<li>{rich(i)}</li>" for i in items)
         secs.append(f'<div class="sec"><h2>{html.escape(title)}</h2><ul>{lis}</ul></div>')
-    swaps = "".join(f"<li>{s}</li>" for s in w.get("swaps", []))
+    swaps = "".join(f"<li>{rich(s)}</li>" for s in w.get("swaps", []))
     if swaps:
         secs.append(f'<div class="sec"><h2>Swaps</h2><ul>{swaps}</ul></div>')
 
@@ -467,7 +543,7 @@ def week_grocery(w, recipes=None, ING=None):
     <div class="sub">Computed from the week's recipes</div>
   </header>
 {"".join(secs)}
-{f'  <div class="note">{w["groceryNote"]}</div>' + chr(10) if w.get("groceryNote") else ""}{footer(2, f'<a href="../../index.html">All weeks</a> · <a href="index.html">Week {n} sheet</a>')}"""
+{f'  <div class="note">{rich(w["groceryNote"])}</div>' + chr(10) if w.get("groceryNote") else ""}{footer(2, f'<a href="../../index.html">All weeks</a> · <a href="index.html">Week {n} sheet</a>')}"""
     return page(f"Week {n} Grocery List — {SITE_TITLE}", body, depth=2,
                 description=f"Grocery list for week {n}.")
 
@@ -596,6 +672,10 @@ def main():
     # "../../x" escapes the project entirely. A slug containing a quote breaks
     # out of the href attribute it is interpolated into. recipes.json is
     # agent-generated and gets shared, so refuse rather than sanitise.
+    if "index" in recipes:
+        raise SystemExit(
+            'recipes.json: "index" is reserved — recipes/index.html is the recipe '
+            "list, so that page would be silently overwritten. Rename the recipe.")
     bad = [k for k in recipes if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", k)]
     if bad:
         raise SystemExit(
@@ -607,6 +687,13 @@ def main():
 
     week_files = sorted(DATA.glob("week-*.json"))
     weeks = [json.loads(f.read_text(encoding="utf-8")) for f in week_files]
+    for w in weeks:
+        n = w.get("week")
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+            raise SystemExit(f'a week file has an invalid "week" value: {n!r} '
+                             f"(must be a positive integer)")
+        if not w.get("days"):
+            raise SystemExit(f'week {n} has no "days" entries — nothing to compute.')
     weeks.sort(key=lambda w: w["week"])
     for w in weeks:
         for d in w["days"]:

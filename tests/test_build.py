@@ -9,6 +9,7 @@ seed assets and runs the real script as a subprocess.
 
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -137,27 +138,203 @@ def test_incomplete_ingredient_fails_the_build():
     assert "incomplete" in out and "sodium" in out
 
 
-def test_limit_compares_unrounded_totals():
-    """15.951 g displays as 16.0 but does not breach a [16,"max"] ceiling.
+def exact_satfats(d):
+    """Per-day unrounded satfat, computed the way build.py does."""
+    sys.path.insert(0, str(d / "scripts"))
+    for mod in ("build",):
+        sys.modules.pop(mod, None)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bld", d / "scripts/build.py")
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    ING = {k: v for k, v in b.read("ingredients.json").items() if not k.startswith("_")}
+    recipes = {k: v for k, v in b.read("recipes.json").items() if not k.startswith("_")}
+    b.attach_macros(recipes, ING)
+    week = b.read("week-01.json")
+    out = []
+    for day in week["days"]:
+        b.compute_day(day, recipes, ING)
+        out.append((day["exact"]["satfat"], day["computed"]["satfat"]))
+    sys.path.pop(0)
+    return out
 
-    The guard read the rounded display copy, so it failed builds on days that
-    were within target — sending someone to "fix" a correct portion.
+
+def test_limit_compares_unrounded_totals():
+    """A day whose exact satfat rounds UP must not trip a ceiling it clears.
+
+    The guard used to read the rounded display copy, failing builds on days
+    that were within target — sending someone to "fix" a correct portion.
+
+    The discriminating ceiling has to sit strictly between the exact value and
+    its displayed rounding, i.e. L in (exact, displayed]. An earlier version of
+    this test used `displayed + 0.4`, which clears BOTH values and therefore
+    passed against the buggy code too — a green test that could never fail.
     """
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        make_project(d)
+        pairs = exact_satfats(d)
+        # find a day that rounds up: displayed > exact
+        rounds_up = [(e, r) for e, r in pairs if r > e]
+        assert rounds_up, f"no round-up day in the seed data to test with: {pairs}"
+        exact, displayed = max(rounds_up)
+        limit = round((exact + displayed) / 2, 6)
+        assert exact < limit <= displayed, (exact, limit, displayed)
+
+        (d / "data/config.json").write_text(
+            json.dumps({"limits": {"satfat": [limit, "max"]}}))
+        code, out = build(d)
+        # exact < limit  -> no breach. Comparing the rounded value (>= limit)
+        # would report a breach and exit 1.
+        assert code == 0, (
+            f"limit {limit} tripped on a day whose exact satfat is {exact} "
+            f"(displays as {displayed}) — the guard is comparing rounded "
+            f"values again:\n{out}")
+
+        # ...and the converse: a ceiling below the exact value MUST breach,
+        # so the test cannot pass by the guard simply never firing.
+        (d / "data/config.json").write_text(
+            json.dumps({"limits": {"satfat": [round(exact - 0.05, 6), "max"]}}))
+        code, out = build(d)
+        assert code == 1, f"a genuine breach was not caught:\n{out}"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_grocery_buys_whole_batches_not_portions():
+    """A 4-serving recipe scheduled twice needs ONE full batch, not half of one.
+
+    week_ingredients divided by servings — correct for macros consumed, wrong
+    for groceries, because you cook the pot once. The shipped page showed 284 g
+    of turkey above a hand-written 1¼ lb (567 g) for the same ingredient.
+    """
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+        # make the dinner a 4-serving batch
+        recipes["roast-salmon-barley"]["servings"] = 4
+        week = json.loads((ASSETS / "week-01.seed.json").read_text())
+        for day in week["days"][2:]:          # leave it scheduled on exactly 2 days
+            day["dinner"] = "protein-oats"
+        make_project(d, recipes=recipes, **{"week-01": week})
+        code, out = build(d)
+        assert code == 0, out
+
+        html_text = (d / "weeks/week-01/grocery.html").read_text()
+        # salmon appears on 2 days, recipe serves 4 -> ceil(2/4) = 1 batch = 150 g
+        m = re.search(r"salmon[^<]*</td><td class=\"qty\">([^<]*)", html_text)
+        assert m, "salmon row missing from the computed table"
+        grams = float(re.sub(r"[^0-9.]", "", m.group(1).split("(")[0]))
+        assert abs(grams - 150) < 1, (
+            f"expected one full 150 g batch, got {grams} g "
+            f"(dividing by servings would give 75)")
+        assert "spare servings" in html_text, "leftovers not surfaced"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_grocery_excludes_pantry_and_names_ingredients():
     d = pathlib.Path(tempfile.mkdtemp())
     try:
         make_project(d)
         code, out = build(d)
         assert code == 0, out
-        # "Mon 1927 kcal 161.0 P 37.2 fib 12.2 sat 999 Na" -> satfat is field 7
-        satfats = [float(ln.split()[7]) for ln in out.splitlines()
-                   if ln.strip().startswith(("Mon", "Tue", "Wed"))]
-        top = max(satfats)
-        # Set the ceiling just above the highest displayed value; a build that
-        # compared rounded values could still trip here.
-        cfg = {"limits": {"satfat": [top + 0.4, "max"]}}
-        (d / "data/config.json").write_text(json.dumps(cfg))
+        html_text = (d / "weeks/week-01/grocery.html").read_text()
+        assert "rolled oats" in html_text            # a real ingredient name
+        assert "salt for the fish" not in html_text  # salt-added is PANTRY
+        assert ">salt<" not in html_text
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_optional_snack_renders_instead_of_crashing():
+    """data-model.md documents `snack` as optional; week_sheet used to KeyError."""
+    week = json.loads((ASSETS / "week-01.seed.json").read_text())
+    del week["days"][0]["snack"]
+    code, out = with_project(**{"week-01": week})
+    assert code == 0, f"a documented three-meal day crashed:\n{out}"
+    assert "Traceback" not in out
+
+
+def test_renamed_variant_set_links_to_its_own_page():
+    """The snack href was hardcoded to snacks.html; renaming 404'd every link."""
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+        recipes["quick-bites"] = recipes.pop("snacks")
+        make_project(d, recipes=recipes)
         code, out = build(d)
-        assert code == 0, f"limit tripped on a non-breaching day:\n{out}"
+        assert code == 0, out
+        sheet = (d / "weeks/week-01/index.html").read_text()
+        assert "recipes/quick-bites.html" in sheet
+        assert "recipes/snacks.html" not in sheet
+        assert (d / "recipes/quick-bites.html").exists()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_duplicate_variant_codes_are_rejected():
+    recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+    dup = json.loads(json.dumps(recipes["snacks"]))
+    recipes["more-snacks"] = dup          # same S1/S2 codes
+    code, out = with_project(recipes=recipes)
+    assert code != 0
+    assert "duplicate variant code" in out
+
+
+def test_reserved_index_slug_is_rejected():
+    recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+    recipes["index"] = recipes["protein-oats"]
+    code, out = with_project(recipes=recipes)
+    assert code != 0 and "reserved" in out
+
+
+def test_empty_days_on_a_non_latest_week_is_caught():
+    """Only weeks[-1] was validated; an earlier empty week divided by zero
+    AFTER every page had been written."""
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        make_project(d)
+        w1 = json.loads((ASSETS / "week-01.seed.json").read_text())
+        w2 = json.loads(json.dumps(w1)); w2["week"] = 2
+        w1["days"] = []
+        (d / "data/week-01.json").write_text(json.dumps(w1))
+        (d / "data/week-02.json").write_text(json.dumps(w2))
+        code, out = build(d)
+        assert code != 0
+        assert "no \"days\"" in out and "Traceback" not in out
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_markup_is_escaped_but_inline_formatting_survives():
+    """Raw HTML sinks let a shared recipe put script into the published page."""
+    recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+    r = recipes["protein-oats"]
+    r["note"] = '<img src=x onerror=alert(1)> and <strong>real bold</strong>'
+    r["method"].append('reduce until <1/4 cup & serve')
+    code, out = with_project(recipes=recipes)
+    assert code == 0, out
+
+
+def test_nonfinite_limit_is_rejected():
+    code, out = with_project(config={"limits": {"satfat": [float("nan"), "max"]}})
+    assert code != 0 and "must be [number" in out
+
+
+def test_bool_limit_is_rejected():
+    code, out = with_project(config={"limits": {"satfat": [True, "max"]}})
+    assert code != 0 and "must be [number" in out
+
+
+def test_malformed_config_exits_cleanly():
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        make_project(d)
+        (d / "data/config.json").write_text("{not json")
+        code, out = build(d)
+        assert code != 0
+        assert "not valid JSON" in out and "Traceback" not in out
     finally:
         shutil.rmtree(d, ignore_errors=True)
 

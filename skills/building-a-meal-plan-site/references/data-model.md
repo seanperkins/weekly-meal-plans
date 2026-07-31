@@ -191,6 +191,48 @@ Quantities here are prose — the computed table above is the authority.
 
 ---
 
+## Markup in text fields
+
+**Every string from `data/` is escaped before it reaches the page**, then a
+small inline set is restored: `<strong> <b> <em> <i> <sup> <sub> <code>
+<small> <br>` and HTML entities like `&mdash;`. Nothing else survives — no
+attributes at all, so `<a href>`, `<img onerror>`, `<script>` and inline
+handlers become visible text rather than markup.
+
+This matters because recipe and week JSON is agent-generated and gets shared. An
+earlier version interpolated about fifteen fields raw and relied on a
+documented rule that you must not paste third-party content into them; a scraped
+recipe carrying `<img src=x onerror=…>` became executable markup on a published
+page. Documentation is not a boundary — the escaping is.
+
+Two consequences for authoring:
+
+- **Write `&lt;` for a literal less-than**, or just write it plainly: `reduce
+  until <¼ cup remains` renders correctly because the escaper handles it.
+- **`&` and quotes are safe** anywhere now. `salt & pepper` needs no escaping.
+
+If you genuinely need a link in a panel, put it in `config.json`'s
+`plugin.body`, which is the one field intended to carry one.
+
+## Grocery lists
+
+The grocery page has two parts.
+
+**"What the week needs" is computed** — the build sums every ingredient across
+the week's meals and prints gram totals with an ounce/pound approximation. You
+do not write it and you cannot get it wrong. Pantry seasonings (salt, spices,
+garlic, acids) are excluded by the `PANTRY` set in `build.py`; they are counted
+in the macros, they just aren't worth a gram figure on a shopping list.
+
+**`grocery` in the week file is the optional aisle-organized list** on top of
+that — the human shopping view, and the place to record the *product
+assumptions the numbers depend on*: "canned chickpeas, **rinsed**",
+"no-salt-added crushed tomatoes", "low-sodium broth". The ingredient table
+assumes them; the shopping trip is where that assumption is kept or broken.
+Quantities here are prose — the computed table above is the authority.
+
+---
+
 ## HTML vs text fields
 
 **Some fields are raw HTML sinks and some are escaped.** This is deliberate —

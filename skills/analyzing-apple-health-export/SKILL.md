@@ -30,13 +30,21 @@ matter.
 ## Do this
 
 ```sh
-python3 "$SKILL/scripts/summarize_health_export.py"    ~/path/apple_health_export --months 18
-python3 "$SKILL/scripts/summarize_clinical_records.py" ~/path/apple_health_export --out private/labs.md
+S="${CLAUDE_PLUGIN_ROOT:?}/skills/analyzing-apple-health-export/scripts"
+
+git check-ignore -q private || echo "WARNING: private/ is not gitignored"
+python3 "$S/summarize_health_export.py"    ~/path/apple_health_export --months 18
+python3 "$S/summarize_clinical_records.py" ~/path/apple_health_export --out private/labs.md
 ```
 
 Use the scripts' **absolute path** — your cwd is the person's project, not the
-skill directory. `--out` on the clinical script writes to a file instead of
-stdout; prefer it, and point it somewhere gitignored. The output is PHI.
+skill directory, so a relative `scripts/...` resolves to the wrong place or
+nothing at all. `${CLAUDE_PLUGIN_ROOT}` is set for you when the plugin is
+installed; if it is empty, find the skill directory and use that path.
+
+`--out` writes to a file instead of stdout. **Prefer it, and verify the
+destination is gitignored first** — that output is PHI, and stdout means the
+whole lab table lands in a transcript. The script creates the parent directory.
 
 The first takes about 10 seconds on a 400 MB file and returns ~5 KB of monthly
 tables. The second returns a lab table with reference ranges and flags. Read

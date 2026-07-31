@@ -65,7 +65,9 @@ fi
 
 # ---- render --------------------------------------------------------------
 OUT="$ROOT/weeks/week-$PADDED/week-$PADDED.pdf"
-PROFILE="$(mktemp -d "${TMPDIR:-/tmp}/mealplan-pdf.XXXXXX")"
+TMPROOT="${TMPDIR:-/tmp}"
+TMPROOT="${TMPROOT%/}"
+PROFILE="$(mktemp -d "$TMPROOT/mealplan-pdf.XXXXXX")"
 cleanup() {
   pkill -f "user-data-dir=$PROFILE" 2>/dev/null || true
   rm -rf "$PROFILE"
@@ -75,7 +77,7 @@ trap cleanup EXIT
 # Reap strays from an interrupted earlier run, or they hold the lock forever.
 # Scoped to this script's own temp-dir prefix AND to a chrome commandline, so a
 # concurrent run in another checkout keeps its browser.
-pkill -f "user-data-dir=${TMPDIR%/}/mealplan-pdf\." 2>/dev/null || true
+pkill -f "user-data-dir=$TMPROOT/mealplan-pdf\." 2>/dev/null || true
 
 # GNU coreutils `timeout` is not on a stock macOS box (Homebrew only), and the
 # macOS Chrome paths above are the primary target. Absent, `timeout 90 ...`
@@ -98,7 +100,12 @@ ${TIMEOUT_BIN:+"$TIMEOUT_BIN" 90} "$CHROME" \
   --no-pdf-header-footer \
   --print-to-pdf="$OUT" \
   "file://$SRC" >/dev/null 2>&1
+CHROME_RC=$?
 set -e
+
+if [ "$CHROME_RC" -ne 0 ]; then
+  echo "warning: Chrome exited $CHROME_RC — the PDF below may be truncated." >&2
+fi
 
 if [ ! -s "$OUT" ]; then
   echo "error: Chrome produced no PDF." >&2
