@@ -117,28 +117,34 @@ def test_dietary_metrics_route_to_sum_day():
     assert approx(out["DietaryProtein"]["2026-07"][0], 70.0)
 
 
-def test_instants_suppress_a_lower_priority_span_over_the_same_time():
-    """A span cannot be stacked on top of instants that already measured it.
+def test_dense_instants_plus_a_span_is_flagged_as_ambiguous():
+    """The dense case that motivated the removed heuristic.
 
-    Zero-length samples claim no duration, so 12 watch instants (1200) plus one
-    phone span covering the same hour (1150) returned 2350 — the C1 bug
-    surviving in mixed-shape form.
+    12 watch instants plus a phone span over the same hour genuinely does
+    double-count — but resolving it requires a sample period HealthKit does not
+    provide, and the heuristic that tried (two instants bound a measured
+    stretch) destroyed sparse data instead. So the day is flagged.
     """
     recs = [(t(8, i * 5), t(8, i * 5), 100.0, WATCH) for i in range(12)]
     recs.append((t(8, 0), t(9, 0), 1150.0, PHONE))
-    got = she.union_day(recs)
-    assert got < 1400, f"span stacked on top of instants: {got}"
-    assert got >= 1200, f"instants themselves were lost: {got}"
+    assert she.mixed_shapes(recs) is True, "the ambiguity must be reported"
 
 
 def test_higher_priority_span_still_wins_over_instants():
+    """A span processed first covers the instants inside it, which is sound —
+    the span's own duration is known."""
     recs = [(t(8, i * 5), t(8, i * 5), 100.0, PHONE) for i in range(12)]
     recs.append((t(8, 0), t(9, 0), 1150.0, WATCH))
     assert approx(she.union_day(recs), 1150.0)
 
 
 def test_malformed_record_is_dropped_not_counted():
-    """end < start is not a measurement; it used to count in full as a point."""
+    """end < start is not a measurement; it used to count in full as a point.
+
+    Note: removing the explicit guard does not change the result, because
+    _uncovered_seconds already returns 0 for an inverted range. The guard is
+    defensive and states the intent; this test pins the observable behaviour.
+    """
     assert she.union_day([(t(12, 0), t(11, 59), 999.0, WATCH)]) == 0.0
 
 
@@ -155,6 +161,53 @@ def test_union_is_not_quadratic_on_gapped_records():
     small, big = run(500), run(4000)
     # 8x the records must not cost anywhere near 64x the time
     assert big < small * 24, f"looks quadratic: {small:.4f}s -> {big:.4f}s for 8x input"
+
+
+def test_sparse_points_do_not_suppress_a_span():
+    """Two isolated samples must not be read as continuous measurement.
+
+    An earlier fix assumed any two instants bounded a measured stretch. That
+    fixed a dense case and destroyed sparse ones: two single-step samples an
+    hour apart suppressed a 600-step span down to 12.
+    """
+    recs = [(t(8, 0), t(8, 0), 1.0, WATCH),
+            (t(8, 59), t(8, 59), 1.0, WATCH),
+            (t(8, 0), t(9, 0), 600.0, PHONE)]
+    got = she.union_day(recs)
+    assert got > 500, f"a sparse pair suppressed the span: {got}"
+
+
+def test_mixed_sample_shapes_are_reported_not_guessed():
+    """Points and spans from different sources cannot be reconciled without a
+    sample period, so the day is flagged rather than silently resolved."""
+    W_pt = [(t(8, 0), t(8, 0), 1.0, WATCH)]
+    P_span = [(t(8, 0), t(9, 0), 600.0, PHONE)]
+    assert she.mixed_shapes(W_pt + P_span) is True
+    # same source recording both shapes is not ambiguous
+    assert she.mixed_shapes([(t(8, 0), t(8, 0), 1.0, WATCH),
+                             (t(8, 0), t(9, 0), 600.0, WATCH)]) is False
+    assert she.mixed_shapes(P_span) is False
+
+
+def test_runs_on_python_39():
+    """bisect's key= argument is 3.10+, but the documented invocation is
+    `python3 scripts/...` — which on stock macOS is /usr/bin/python3, still 3.9.
+    Using it made the script raise TypeError after streaming the whole export."""
+    import subprocess
+    for exe in ("/usr/bin/python3", sys.executable):
+        if not pathlib.Path(exe).exists():
+            continue
+        r = subprocess.run(
+            [exe, "-c",
+             "import importlib.util,datetime as D;"
+             f"s=importlib.util.spec_from_file_location('m',r'{SCRIPT}');"
+             "m=importlib.util.module_from_spec(s);s.loader.exec_module(m);"
+             "TZ=D.timezone(D.timedelta(hours=-4));"
+             "a=D.datetime(2026,7,20,8,0,tzinfo=TZ);b=D.datetime(2026,7,20,9,0,tzinfo=TZ);"
+             "print(m.union_day([(a,b,10.0,0),(a,b,10.0,5)]))"],
+            capture_output=True, text=True)
+        assert r.returncode == 0, f"{exe} failed: {r.stderr.strip()}"
+        assert abs(float(r.stdout.strip()) - 10.0) < 0.01
 
 
 def test_third_party_strings_cannot_forge_table_rows():

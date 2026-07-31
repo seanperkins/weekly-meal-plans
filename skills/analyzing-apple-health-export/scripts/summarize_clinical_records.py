@@ -119,6 +119,7 @@ def add_lab(labs, key, name, date, val, ranges):
     unit = clean(val.get("unit", ""), 16)
 
     lo = hi = None
+    lo_strict = hi_strict = False
     rng = ""
     ranges = ranges or []
     if ranges:
@@ -130,13 +131,13 @@ def add_lab(labs, key, name, date, val, ranges):
             text = clean(ranges[0].get("text", ""), 24)
             if text:
                 rng = text
-                lo, hi = _parse_range_text(text)
+                lo, hi, lo_strict, hi_strict = _parse_range_text(text)
 
     flag = ""
     if isinstance(v, (int, float)) and not isinstance(v, bool):
-        if hi is not None and v > hi:
+        if hi is not None and (v >= hi if hi_strict else v > hi):
             flag = "HIGH"
-        elif lo is not None and v < lo:
+        elif lo is not None and (v <= lo if lo_strict else v < lo):
             flag = "LOW"
     if not rng:
         if lo is not None and hi is not None:
@@ -150,23 +151,33 @@ def add_lab(labs, key, name, date, val, ranges):
 
 
 def _parse_range_text(text):
-    """Best-effort numeric bounds from a text-only reference range.
+    """Numeric bounds and strictness from a text-only reference range.
 
-    Handles the shapes labs actually print: "<5.7", "<=5.7", ">40", "70-99",
-    "70 - 99". Anything else (e.g. "Negative") yields no bounds -- the range
-    still displays, it just cannot drive a flag.
+    Returns (lo, hi, lo_strict, hi_strict). Labs print these as "<5.7", "<=90",
+    ">59", "70-99", sometimes with a unit suffix. Anything that is not a range
+    ("Negative", "1:40") yields no bounds -- the text still displays, it just
+    cannot drive a flag.
+
+    Two bugs this replaces: `<90` and `<=90` produced identical bounds, so a
+    value of exactly 90 passed a `<90` range; and the numeric pattern `[0-9.]+`
+    matched a bare ".", whose float() raised ValueError and aborted the whole
+    clinical summary.
     """
+    NUM = r"[+-]?(?:\d+\.?\d*|\.\d+)"
     t = text.replace("\u2264", "<=").replace("\u2265", ">=").replace("\u2013", "-")
-    m = re.fullmatch(r"\s*<=?\s*([0-9.]+)\s*", t)
+    t = t.strip()
+    unit = r"(?:\s*[^\s\d<>=-][^\s]*)?"          # optional trailing unit
+
+    m = re.fullmatch(rf"\s*(<=?)\s*({NUM}){unit}\s*", t)
     if m:
-        return None, float(m.group(1))
-    m = re.fullmatch(r"\s*>=?\s*([0-9.]+)\s*", t)
+        return None, float(m.group(2)), False, m.group(1) == "<"
+    m = re.fullmatch(rf"\s*(>=?)\s*({NUM}){unit}\s*", t)
     if m:
-        return float(m.group(1)), None
-    m = re.fullmatch(r"\s*([0-9.]+)\s*-\s*([0-9.]+)\s*", t)
+        return float(m.group(2)), None, m.group(1) == ">", False
+    m = re.fullmatch(rf"\s*({NUM})\s*-\s*({NUM}){unit}\s*", t)
     if m:
-        return float(m.group(1)), float(m.group(2))
-    return None, None
+        return float(m.group(1)), float(m.group(2)), False, False
+    return None, None, False, False
 
 
 def collect(folder):

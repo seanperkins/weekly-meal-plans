@@ -78,6 +78,26 @@ def test_text_range_shapes():
         assert got == expect, f"range {text!r} value {value}: got {got!r}, want {expect!r}"
 
 
+def test_exclusive_and_inclusive_bounds_differ():
+    """`<90` and `<=90` produced identical bounds, so exactly 90 passed `<90`."""
+    assert "**HIGH**" in render(obs("T", 90, ranges=[{"text": "<90"}]))
+    assert "**HIGH**" not in render(obs("T", 90, ranges=[{"text": "<=90"}]))
+    assert "**LOW**" in render(obs("T", 59, ranges=[{"text": ">59"}]))
+    assert "**LOW**" not in render(obs("T", 59, ranges=[{"text": ">=59"}]))
+
+
+def test_malformed_range_text_does_not_crash_the_report():
+    """`<.` matched the numeric pattern and float(".") aborted the whole run."""
+    for bad in ("<.", "<..", "<", ">", "-", "<-", "1:40", "see comment"):
+        out = render(obs("T", 5, ranges=[{"text": bad}]))
+        assert "| T |" in out, f"range {bad!r} lost the row"
+
+
+def test_unit_suffixed_range_is_parsed():
+    assert "**HIGH**" in render(obs("A1c", 5.9, ranges=[{"text": "<5.7 %"}]))
+    assert "**HIGH**" not in render(obs("A1c", 5.0, ranges=[{"text": "<5.7 %"}]))
+
+
 def test_numeric_range_still_wins_over_text():
     out = render(obs("T", 5, ranges=[{"low": {"value": 10}, "high": {"value": 20},
                                       "text": "ignore me"}]))

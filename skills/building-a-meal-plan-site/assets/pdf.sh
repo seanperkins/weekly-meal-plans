@@ -75,9 +75,10 @@ cleanup() {
 trap cleanup EXIT
 
 # Reap strays from an interrupted earlier run, or they hold the lock forever.
-# Scoped to this script's own temp-dir prefix AND to a chrome commandline, so a
-# concurrent run in another checkout keeps its browser.
-pkill -f "user-data-dir=$TMPROOT/mealplan-pdf\." 2>/dev/null || true
+# No pre-run reap. It was scoped to the shared temp root, so a second render --
+# in this checkout or any other using the same TMPDIR -- killed the first one's
+# Chrome mid-page. Each run already gets a unique mktemp profile and an EXIT trap
+# that kills only its own browser, which is sufficient.
 
 # GNU coreutils `timeout` is not on a stock macOS box (Homebrew only), and the
 # macOS Chrome paths above are the primary target. Absent, `timeout 90 ...`
@@ -103,8 +104,15 @@ ${TIMEOUT_BIN:+"$TIMEOUT_BIN" 90} "$CHROME" \
 CHROME_RC=$?
 set -e
 
+# Do NOT treat a non-zero Chrome status as failure on its own. Headless Chrome
+# here writes the PDF immediately and then does not exit -- measured: the file
+# lands in under a second, `timeout` reaps the process at the limit, and the
+# result is a complete, byte-identical PDF with exit 124. Failing on the status
+# deletes a good file. The size and page-count checks below decide instead; the
+# status only annotates them.
 if [ "$CHROME_RC" -ne 0 ]; then
-  echo "warning: Chrome exited $CHROME_RC — the PDF below may be truncated." >&2
+  echo "note: Chrome exited $CHROME_RC (it often does not exit cleanly in" >&2
+  echo "      headless print mode). Validating the output instead." >&2
 fi
 
 if [ ! -s "$OUT" ]; then
@@ -124,6 +132,9 @@ PDFPY
 BYTES=$(wc -c < "$OUT" | tr -d ' ')
 echo "  $PAGES page(s), $BYTES bytes"
 
+if [ "$PAGES" = "?" ]; then
+  echo "warning: could not count pages — verify $OUT by eye." >&2
+fi
 if [ "$PAGES" != "1" ] && [ "$PAGES" != "?" ]; then
   echo
   echo "  ⚠️  Expected 1 page. The sheet is designed to fit one Letter page —"

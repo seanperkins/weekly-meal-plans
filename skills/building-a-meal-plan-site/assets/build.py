@@ -46,8 +46,11 @@ def _config():
     # built around -- in the one file every new user is told to hand-edit.
     if not isinstance(cfg["limits"], dict):
         raise SystemExit('config.json: "limits" must be an object')
-    if not cfg["limits"]:
-        print("  note: config.json sets no limits — no per-day ceilings enforced.")
+    if not cfg["limits"] and not cfg.get("enforce_limits") is False:
+        raise SystemExit(
+            'config.json: "limits" is empty, so nothing is enforced and the build '
+            'cannot fail on a broken target.\n'
+            '  Set real ceilings, or opt out explicitly with "enforce_limits": false.')
     for k, spec in cfg["limits"].items():
         if k not in KEYS:
             raise SystemExit(
@@ -75,6 +78,21 @@ TAGLINE = CONFIG["tagline"]
 INLINE_OK = ("strong", "b", "em", "i", "sup", "sub", "code", "small", "br")
 _TAG = re.compile(r"&lt;(/?)(" + "|".join(INLINE_OK) + r")\s*/?&gt;", re.I)
 _ENTITY = re.compile(r"&amp;((?:[a-zA-Z][a-zA-Z0-9]{1,31}|#\d{1,6}|#x[0-9a-fA-F]{1,6}));")
+
+
+_LINK = re.compile(r"&lt;a href=&quot;(https?://[^\s&\"<>]+)&quot;&gt;(.*?)&lt;/a&gt;",
+                   re.I | re.S)
+
+
+def rich_link(v):
+    """rich(), plus a single anchor form: <a href="https://...">text</a>.
+
+    Only for config.json's plugin.body, which is authored by whoever set up the
+    site rather than supplied per-recipe. The href must be http(s) and cannot
+    contain quotes or angle brackets, so no second attribute can be smuggled in.
+    """
+    out = rich(v)
+    return _LINK.sub(lambda m: f'<a href="{m.group(1)}">{m.group(2)}</a>', out)
 
 
 def rich(v):
@@ -125,6 +143,17 @@ def macros_from_qty(qty, ING, servings=1):
         for k in KEYS:
             total[k] /= servings
     return total
+
+
+def check_servings(recipes):
+    """A recipe divides its macros by `servings`. A negative one flips every
+    number in the plan sign-negative, which then clears every "max" ceiling and
+    disarms the exit-1 guard entirely."""
+    for slug, r in recipes.items():
+        sv = r.get("servings", 1)
+        if not (isinstance(sv, int) and not isinstance(sv, bool) and sv >= 1):
+            raise SystemExit(
+                f'recipes.json: {slug!r} has servings={sv!r}; must be a positive integer.')
 
 
 def macros_for_recipe(r, ING, override=None):
@@ -281,13 +310,13 @@ def recipe_page(slug, r):
                     f'{x["fiber"]} g fiber · {x["satfat"]} g sat fat · '
                     f'{x["sodium"]:,} mg sodium')
         variants = "".join(
-            f'<div class="variant"><div class="vh">{v["code"]} — {v["name"]}</div>'
+            f'<div class="variant"><div class="vh">{rich(v["code"])} — {rich(v["name"])}</div>'
             f'<div class="vm">{vm(v)}</div><div>{rich(v["detail"])}</div></div>'
             for v in r["variants"]
         )
         main = f'<div class="sec"><h2>Options</h2>{variants}</div>'
         if r.get("extra"):
-            main += f'<div class="note">{r["extra"]}</div>'
+            main += f'<div class="note">{rich(r["extra"])}</div>'
     else:
         ing = "".join(f'<li>{rich(q["display"])}</li>' for q in r.get("qty", []))
         met = "".join(f"<li>{rich(s)}</li>" for s in r["method"])
@@ -303,7 +332,7 @@ def recipe_page(slug, r):
     body = f"""  <a class="crumb" href="../recipes/index.html">&larr; All recipes</a>
   <header>
     <h1>{html.escape(r["name"])}</h1>
-    <div class="sub">{r["code"]} · {r["category"]} · {r["time"]}</div>
+    <div class="sub">{rich(r["code"])} · {rich(r["category"])} · {rich(r["time"])}</div>
   </header>
   <div class="macrobar">{"".join(macro_bits)}</div>
 {main}
@@ -325,9 +354,9 @@ def recipe_index(recipes):
                     if not r.get("variants") else f'{len(r["variants"])} options')
             cards.append(
                 f'<a class="card" href="{slug}.html">'
-                f'<div class="code">{r["code"]}</div>'
+                f'<div class="code">{rich(r["code"])}</div>'
                 f'<div class="title">{html.escape(r["name"])}</div>'
-                f'<div class="meta">{meta} · {r["time"]}</div></a>'
+                f'<div class="meta">{meta} · {rich(r["time"])}</div></a>'
             )
         if cards:
             secs.append(f'<div class="sec"><h2>{cat}</h2><div class="grid">{"".join(cards)}</div></div>')
@@ -481,11 +510,23 @@ def week_ingredients(w, recipes):
     for slug, n in uses.items():
         r = recipes[slug]
         servings = r.get("servings", 1) or 1
-        batches = -(-n // servings)          # ceil division
-        # A per-day override only makes sense for a single-serving recipe; for a
-        # batch there is one pot, so the override cannot change what you buy.
-        ov = overrides.get(slug, [None])[0] if servings == 1 and n == 1 else None
-        take(r.get("qty"), batches, ov)
+        ovs = overrides.get(slug, [])
+        if servings == 1:
+            # One pot per occurrence, so each occurrence can be overridden
+            # independently. Honouring only the n==1 case meant a recipe cooked
+            # three times with one 50 g override still bought 3 x 100 g.
+            for i in range(n):
+                take(r.get("qty"), 1, ovs[i] if i < len(ovs) else None)
+            batches = n
+        else:
+            if ovs:
+                raise SystemExit(
+                    f"week {w.get('week', '?')}: {slug!r} has servings={servings} and a "
+                    f"per-day override. A batch is cooked once, so an override cannot "
+                    f"change what you buy — the day's macros and the shopping list "
+                    f"would disagree. Split it into its own single-serving recipe.")
+            batches = -(-n // servings)      # ceil division: whole pots
+            take(r.get("qty"), batches)
         spare = batches * servings - n
         if spare:
             leftovers[slug] = (r.get("name", slug), spare)
@@ -582,8 +623,8 @@ def landing(weeks, recipes):
         )
 
     body = f"""  <header>
-    <h1>{SITE_TITLE}</h1>
-    <div class="sub">{TAGLINE}</div>
+    <h1>{rich(SITE_TITLE)}</h1>
+    <div class="sub">{rich(TAGLINE)}</div>
   </header>
 
   <div class="sec">
@@ -643,7 +684,7 @@ def plugin_section():
   <div class="sec">
     <h2>{html.escape(p.get("heading", "Build one of these"))}</h2>
     <ul>
-      <li>{p.get("body", "")}</li>
+      <li>{rich_link(p.get("body", ""))}</li>
 {install}    </ul>
   </div>
 """
@@ -683,6 +724,7 @@ def main():
             "\n  Slugs become filenames and links. Use lowercase letters, "
             "digits and hyphens only.")
 
+    check_servings(recipes)
     attach_macros(recipes, ING)
 
     week_files = sorted(DATA.glob("week-*.json"))

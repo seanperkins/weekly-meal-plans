@@ -256,9 +256,27 @@ def summarize(export_xml, months):
     }
 
 
+def _seek(covered, t):
+    """Index of the last interval whose start is <= t, or -1.
+
+    Hand-rolled because bisect's `key=` argument is Python 3.10+, and the
+    documented invocation is `python3 scripts/...` -- which on stock macOS is
+    /usr/bin/python3, still 3.9. Using it made both scripts raise TypeError
+    after streaming the entire 400 MB export.
+    """
+    lo, hi = 0, len(covered)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if covered[mid][0] <= t:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo - 1
+
+
 def _inside(covered, t):
     """Is instant `t` within any already-claimed interval? (covered is sorted)"""
-    i = bisect.bisect_right(covered, t, key=lambda c: c[0]) - 1
+    i = _seek(covered, t)
     return i >= 0 and covered[i][0] <= t < covered[i][1]
 
 
@@ -272,7 +290,7 @@ def _uncovered_seconds(start, end, covered):
     """
     total = 0.0
     cur = start
-    i = max(0, bisect.bisect_right(covered, start, key=lambda c: c[0]) - 1)
+    i = max(0, _seek(covered, start))
     for cs, ce in covered[i:]:
         if ce <= cur:
             continue
@@ -294,7 +312,7 @@ def _claim(covered, start, end):
     Locates the insertion point with bisect and merges only the neighbours it
     actually touches, instead of re-sorting the whole list on every record.
     """
-    i = bisect.bisect_left(covered, (start, end))
+    i = _seek(covered, start) + 1
     lo = i
     while lo > 0 and covered[lo - 1][1] >= start:
         lo -= 1
@@ -306,23 +324,6 @@ def _claim(covered, start, end):
         end = max(end, max(c[1] for c in covered[lo:hi]))
     covered[lo:hi] = [(start, end)]
     return covered
-
-
-def _instant_span(instants, start, end):
-    """The [first, last] range of already-counted instants inside [start, end).
-
-    A zero-length sample proves its source was measuring at that moment but
-    claims no duration, so a later lower-priority *span* covering the same walk
-    was counted in full on top of it -- 12 watch instants plus one phone span
-    returned 2350 where the truth was ~1200. Two or more instants inside a span
-    do bound a genuinely measured stretch, so that stretch counts as claimed.
-    One instant bounds nothing and is ignored.
-    """
-    if len(instants) < 2:
-        return None
-    i = bisect.bisect_left(instants, start)
-    j = bisect.bisect_left(instants, end)
-    return (instants[i], instants[j - 1]) if j - i >= 2 else None
 
 
 def union_day(records):
@@ -341,10 +342,10 @@ def union_day(records):
     three-second head start handed the whole walk to whichever woke first.
 
     Zero-length records mark an instant rather than a span. They are counted
-    once per distinct instant, skipped if a longer record already covers that
-    instant, and -- where two or more fall inside a later span -- the stretch
-    they bound counts as already measured, so a lower-priority span over the
-    same walk cannot be stacked on top of them.
+    once per distinct instant and skipped if a longer record already covers
+    that instant. They are NOT used to infer that their source covered the time
+    between them -- see mixed_shapes(), which reports days where the two shapes
+    cannot be reconciled rather than guessing.
 
     A record whose end precedes its start is malformed and is dropped, not
     silently counted as a point.
@@ -364,13 +365,28 @@ def union_day(records):
             total += val
             continue
         span = (end - start).total_seconds()
-        free = _uncovered_seconds(start, end, covered)
-        bounded = _instant_span(instants, start, end)
-        if bounded:
-            free = max(0.0, free - _uncovered_seconds(bounded[0], bounded[1], covered))
-        total += val * free / span
+        total += val * _uncovered_seconds(start, end, covered) / span
         _claim(covered, start, end)
     return total
+
+
+def mixed_shapes(records):
+    """True if this day mixes zero-length samples and spans from different sources.
+
+    Interval union cannot reconcile the two shapes: a point proves its source
+    was measuring at an instant but claims no duration, so a span from another
+    device over the same walk is counted on top of it.
+
+    An earlier version guessed -- it treated any two points as bounding a
+    measured stretch. That fixed a dense example and destroyed sparse ones: two
+    single-step samples an hour apart suppressed a 600-step span down to 12.
+    Inferring an interval from arbitrary points is not sound without a sample
+    period, which HealthKit does not give us, so this reports the ambiguity
+    instead of resolving it.
+    """
+    points = {r[3] for r in records if r[1] == r[0]}
+    spans = {r[3] for r in records if r[1] > r[0]}
+    return bool(points and spans and (points | spans) - (points & spans))
 
 
 def sum_day(records):
@@ -388,12 +404,19 @@ def sum_day(records):
     return sum(r[2] for r in records if r[3] == best)
 
 
-def collapse_daily(spans):
-    """metric -> day -> records  ->  metric -> month -> [per-day totals]."""
+def collapse_daily(spans, ambiguous=None):
+    """metric -> day -> records  ->  metric -> month -> [per-day totals].
+
+    `ambiguous`, if given, is a set collecting (metric, day) pairs whose totals
+    mix sample shapes and may therefore double-count. See mixed_shapes().
+    """
     out = defaultdict(lambda: defaultdict(list))
     for metric, days in spans.items():
-        combine = sum_day if metric.startswith("Dietary") else union_day
+        dietary = metric.startswith("Dietary")
+        combine = sum_day if dietary else union_day
         for day, records in days.items():
+            if ambiguous is not None and not dietary and mixed_shapes(records):
+                ambiguous.add((metric, day))
             out[metric][day.strftime("%Y-%m")].append(combine(records))
     return out
 
@@ -439,7 +462,18 @@ def report(data, months):
       "Check the unit column in the last table before assuming pounds or miles.")
     w("")
 
-    per_day = collapse_daily(data["spans"])
+    ambiguous = set()
+    per_day = collapse_daily(data["spans"], ambiguous)
+    if ambiguous:
+        metrics = ", ".join(sorted({METRICS[m][0] for m, _ in ambiguous}))
+        w(f"> **{len(ambiguous)} metric-day(s) mix sample shapes** ({metrics}). "
+          "One source recorded instants and another recorded spans over the same "
+          "time; those totals may double-count. Treat them as upper bounds.")
+        w("")
+    if data.get("skipped"):
+        w(f"> **{data['skipped']:,} record(s) skipped** — the value was not a "
+          "finite number.")
+        w("")
     sleep_by_month = collapse_sleep(data["sleep"])
 
     all_months = set()
@@ -585,7 +619,18 @@ def main():
     print(md)
 
     if args.json:
-        per_day = collapse_daily(data["spans"])
+        ambiguous = set()
+    per_day = collapse_daily(data["spans"], ambiguous)
+    if ambiguous:
+        metrics = ", ".join(sorted({METRICS[m][0] for m, _ in ambiguous}))
+        w(f"> **{len(ambiguous)} metric-day(s) mix sample shapes** ({metrics}). "
+          "One source recorded instants and another recorded spans over the same "
+          "time; those totals may double-count. Treat them as upper bounds.")
+        w("")
+    if data.get("skipped"):
+        w(f"> **{data['skipped']:,} record(s) skipped** — the value was not a "
+          "finite number.")
+        w("")
         payload = {
             "export_date": data["export_date"].isoformat() if data["export_date"] else None,
             "cumulative_daily_mean": {

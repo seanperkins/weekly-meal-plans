@@ -307,14 +307,140 @@ def test_empty_days_on_a_non_latest_week_is_caught():
         shutil.rmtree(d, ignore_errors=True)
 
 
-def test_markup_is_escaped_but_inline_formatting_survives():
-    """Raw HTML sinks let a shared recipe put script into the published page."""
+# Every field that reaches a page from data/. Each is checked for real: a
+# payload goes in, the built HTML must not contain a live tag.
+MARKUP_SINKS = [
+    ("recipe note",     lambda r, w: r["protein-oats"].__setitem__("note", PAYLOAD)),
+    ("method step",     lambda r, w: r["protein-oats"]["method"].append(PAYLOAD)),
+    ("ingredient display", lambda r, w: r["protein-oats"]["qty"][0].__setitem__("display", PAYLOAD)),
+    ("variant name",    lambda r, w: r["snacks"]["variants"][0].__setitem__("name", PAYLOAD)),
+    ("variant detail",  lambda r, w: r["snacks"]["variants"][0].__setitem__("detail", PAYLOAD)),
+    ("variant set extra", lambda r, w: r["snacks"].__setitem__("extra", PAYLOAD)),
+    ("recipe category", lambda r, w: r["protein-oats"].__setitem__("category", PAYLOAD)),
+    ("recipe time",     lambda r, w: r["protein-oats"].__setitem__("time", PAYLOAD)),
+    ("panel item",      lambda r, w: w["panels"][0]["items"].append(PAYLOAD)),
+    ("panel title",     lambda r, w: w["panels"][0].__setitem__("title", PAYLOAD)),
+    ("grocery item",    lambda r, w: w["grocery"]["Pantry"].append(PAYLOAD)),
+    ("swap",            lambda r, w: w["swaps"].append(PAYLOAD)),
+    ("sheetNote",       lambda r, w: w.__setitem__("sheetNote", PAYLOAD)),
+    ("groceryNote",     lambda r, w: w.__setitem__("groceryNote", PAYLOAD)),
+    ("target label",    lambda r, w: w["targets"][0].__setitem__("label", PAYLOAD)),
+    ("training",        lambda r, w: w["days"][0].__setitem__("training", PAYLOAD)),
+    ("meal note",       lambda r, w: w["days"][0].__setitem__("dinnerNote", PAYLOAD)),
+]
+PAYLOAD = '<img src=x onerror=alert(1)><script>alert(2)</script>'
+# Assert on the payload itself rather than a tag pattern: every page carries an
+# inline <svg> favicon data URI, which a generic "no live tags" regex flags.
+# The payload is dangerous only if its own "<" survived unescaped. The escaped
+# form (&lt;img src=x onerror=…&gt;) legitimately contains "onerror=" as text,
+# so matching on the attribute name alone gives a false positive.
+FORBIDDEN = ("<img src=x", "<script>alert(2)", "<IMG", "<SCRIPT")
+
+
+def test_no_data_field_can_inject_live_markup():
+    """A shared or agent-generated recipe must not put script on the page.
+
+    This was answered once with documentation, and 10/10 payloads still landed.
+    An earlier version of this test asserted only exit==0, so it passed with the
+    escaper entirely disabled — check_escaping_is_load_bearing() below pins that.
+    """
+    for label, mutate in MARKUP_SINKS:
+        recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+        week = json.loads((ASSETS / "week-01.seed.json").read_text())
+        mutate(recipes, week)
+        d = pathlib.Path(tempfile.mkdtemp())
+        try:
+            make_project(d, recipes=recipes, **{"week-01": week})
+            code, out = build(d)
+            assert code == 0, f"{label}: build failed\n{out}"
+            rendered = any("&lt;img src=x" in pg.read_text() for pg in d.rglob("*.html"))
+            assert rendered, f"{label}: payload never rendered — this case proves nothing"
+            for page in d.rglob("*.html"):
+                text = page.read_text()
+                for bad in FORBIDDEN:
+                    assert bad not in text, (
+                        f"{label}: {bad!r} reached {page.name} live — "
+                        f"the payload was not escaped")
+
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def test_inline_formatting_still_renders():
+    """The escaping must not break legitimate markup the plan relies on."""
+    week = json.loads((ASSETS / "week-01.seed.json").read_text())
+    week["panels"][0]["items"].append("<strong>bold</strong> and &mdash; dash")
+    week["panels"][0]["items"].append("reduce until <1/4 cup & serve")
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        make_project(d, **{"week-01": week})
+        code, out = build(d)
+        assert code == 0, out
+        sheet = (d / "weeks/week-01/index.html").read_text()
+        assert "<strong>bold</strong>" in sheet
+        assert "&mdash;" in sheet
+        assert "&lt;1/4 cup" in sheet and "&amp; serve" in sheet
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_empty_limits_requires_explicit_optout():
+    """`limits: {}` validated fine and disabled every guard, so the build could
+    never fail on a broken target — the same end state a typo produced."""
+    code, out = with_project(config={"limits": {}})
+    assert code != 0 and "enforce_limits" in out
+    code, out = with_project(config={"limits": {}, "enforce_limits": False})
+    assert code == 0, f"explicit opt-out should build:\n{out}"
+
+
+def test_negative_servings_is_rejected():
+    """servings divides every macro, so a negative one flips the whole plan
+    sign-negative — which then clears every "max" ceiling and disarms exit 1."""
+    for bad in (-2, 0, 1.5, True, "4"):
+        recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+        recipes["protein-oats"]["servings"] = bad
+        code, out = with_project(recipes=recipes)
+        assert code != 0, f"servings={bad!r} was accepted"
+        assert "positive integer" in out
+
+
+def test_grocery_honours_per_occurrence_overrides():
+    """A single-serving recipe is one pot per occurrence, so each occurrence
+    can be overridden. Honouring only the used-once case made three uses with
+    one 50 g override still buy 3 x 100 g."""
+    d = pathlib.Path(tempfile.mkdtemp())
+    try:
+        recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
+        # one ingredient, round number, single serving
+        recipes["protein-oats"]["qty"] = [
+            {"ref": "oats-dry", "g": 100, "display": "100 g oats"}]
+        recipes["protein-oats"]["servings"] = 1
+        week = json.loads((ASSETS / "week-01.seed.json").read_text())
+        for day in week["days"]:
+            day["breakfast"] = "protein-oats"
+        week["days"][0]["breakfastOverride"] = {"oats-dry": 50}
+        make_project(d, recipes=recipes, **{"week-01": week})
+        code, out = build(d)
+        assert code == 0, out
+        html_text = (d / "weeks/week-01/grocery.html").read_text()
+        m = re.search(r"rolled oats[^<]*</td><td class=\"qty\">([^<(]*)", html_text)
+        assert m, "oats row missing"
+        grams = float(re.sub(r"[^0-9.]", "", m.group(1)))
+        # 6 days at 100 g + 1 day overridden to 50 g
+        assert abs(grams - 650) < 1, f"expected 650 g, got {grams} (no override = 700)"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_batch_recipe_rejects_a_per_day_override():
+    """A batch is cooked once, so an override cannot change what you buy —
+    the day's macros and the shopping list would disagree."""
     recipes = json.loads((ASSETS / "recipes.seed.json").read_text())
-    r = recipes["protein-oats"]
-    r["note"] = '<img src=x onerror=alert(1)> and <strong>real bold</strong>'
-    r["method"].append('reduce until <1/4 cup & serve')
-    code, out = with_project(recipes=recipes)
-    assert code == 0, out
+    recipes["protein-oats"]["servings"] = 4
+    week = json.loads((ASSETS / "week-01.seed.json").read_text())
+    week["days"][0]["breakfastOverride"] = {"oats-dry": 50}
+    code, out = with_project(recipes=recipes, **{"week-01": week})
+    assert code != 0 and "override" in out
 
 
 def test_nonfinite_limit_is_rejected():
