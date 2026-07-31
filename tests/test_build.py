@@ -384,6 +384,30 @@ def test_inline_formatting_still_renders():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def test_seed_ingredients_are_complete_and_cross_cuisine():
+    """The seed table is the head start; a malformed entry aborts every build,
+    and a Mediterranean-only table quietly pushes every plan Mediterranean."""
+    KEYS = ("kcal", "protein", "carb", "fat", "fiber", "satfat", "sodium")
+    d = json.loads((ASSETS / "ingredients.seed.json").read_text())
+    foods = {k: v for k, v in d.items() if not k.startswith("_")}
+    assert len(foods) >= 100, f"seed table shrank to {len(foods)}"
+    for k, v in foods.items():
+        assert "name" in v, f"{k} has no name (week_ingredients renders it)"
+        for f in KEYS:
+            assert isinstance(v.get(f), (int, float)) and not isinstance(v.get(f), bool), \
+                f"{k}.{f} is missing or non-numeric"
+            assert v[f] >= 0, f"{k}.{f} is negative"
+    # each cuisine family needs enough to build a plan without starting from empty
+    for family, probes in {
+        "East/SE Asian": ["soy-sauce", "miso", "gochujang", "fish-sauce", "coconut-milk"],
+        "Latin": ["tortilla-corn", "pinto", "jalapeno", "lime-juice"],
+        "South Asian": ["basmati", "red-lentils", "chickpea-flour", "curry-powder"],
+        "Middle Eastern": ["harissa", "couscous", "bulgur", "preserved-lemon"],
+    }.items():
+        missing = [p for p in probes if not any(p in k for k in foods)]
+        assert not missing, f"{family}: seed table cannot build this cuisine — missing {missing}"
+
+
 def test_empty_limits_requires_explicit_optout():
     """`limits: {}` validated fine and disabled every guard, so the build could
     never fail on a broken target — the same end state a typo produced."""

@@ -45,7 +45,7 @@ use `reviewing-a-meal-plan` on its own.
 |---|---|
 | `analyzing-apple-health-export/scripts/` | Two extractors. Stream `export.xml` without loading it; pull labs, conditions and prescriptions out of FHIR JSON. |
 | `building-a-health-plan/references/` | How to screen supplements against a medication list. |
-| `building-a-meal-plan-site/assets/` | `build.py`, `pdf.sh`, `style.css`, and ~65 foods of USDA per-100 g seed data. |
+| `building-a-meal-plan-site/assets/` | `build.py`, `pdf.sh`, `style.css`, seed recipes and week, and ~110 foods of USDA per-100 g data spanning East/SE Asian, Latin, South Asian and Middle Eastern staples as well as Mediterranean. |
 | `building-a-meal-plan-site/references/` | Full data model reference. |
 | `tests/` | 60 regression tests, one per defect found across three review rounds. `for t in tests/test_*.py; do python3 $t; done` |
 

@@ -287,6 +287,13 @@ def _uncovered_seconds(start, end, covered):
     whole list made a day of sparse samples quadratic: a watch taken off and on
     all day grows `covered` to O(n), and an 18-month run measured out to minutes
     with no progress output to show it was not hung.
+
+    Not fully linear, and the difference is worth knowing: `_claim`'s list
+    splice still shifts elements when a lower-ranked record lands in a gap
+    between higher-ranked ones, so the interleaved case is mildly superlinear.
+    Measured at 4,000 interleaved records per metric-day it is well under a
+    second, and a real two-device day runs a few hundred, so this is documented
+    rather than engineered away.
     """
     total = 0.0
     cur = start

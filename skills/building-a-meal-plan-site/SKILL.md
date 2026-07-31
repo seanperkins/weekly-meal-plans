@@ -83,8 +83,15 @@ file; without them it aborts. The recipe and week seeds are throwaway
 scaffolding — three recipes and a repeating week, there so the first build
 succeeds and you can see the shape before replacing them.
 
-`ingredients.seed.json` is ~65 common foods with USDA per-100 g values already
-entered — the tedious part, done. Add to it; don't start from empty.
+`ingredients.seed.json` is ~110 foods with USDA per-100 g values already
+entered — the tedious part, done. It deliberately spans cuisines: soy sauce,
+miso, gochujang, fish sauce and coconut milk; tortillas, pinto beans and
+salsa; basmati, red lentils and chickpea flour; harissa, couscous, bulgur and
+preserved lemon. Add to it; don't start from empty.
+
+Note the sodium column on the condiments. Fish sauce is 7,851 mg/100 g and
+regular soy sauce 5,493 — a plan built on them needs those numbers visible,
+which is exactly why they are entries rather than hand-waved seasoning.
 
 `pdf.sh` wants GNU `timeout`; stock macOS has neither it nor `gtimeout`
 (`brew install coreutils`). Without it the script still runs, just unbounded.
