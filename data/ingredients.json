@@ -31,6 +31,7 @@
   "quinoa-cooked":           { "name": "quinoa, cooked",                "kcal": 120, "protein": 4.4,  "carb": 21.3, "fat": 1.9,  "fiber": 2.8,  "satfat": 0.2,  "sodium": 7 },
   "brown-rice-cooked":       { "name": "brown rice, cooked",            "kcal": 123, "protein": 2.7,  "carb": 25.6, "fat": 1.0,  "fiber": 1.6,  "satfat": 0.2,  "sodium": 4 },
   "bread-sprouted":          { "name": "sprouted-grain bread",          "kcal": 235, "protein": 11.8, "carb": 44.1, "fat": 1.5,  "fiber": 8.8,  "satfat": 0.3,  "sodium": 235 },
+  "bulgur-cooked":           { "name": "bulgur, cooked",                "kcal": 83,  "protein": 3.1,  "carb": 18.6, "fat": 0.2,  "fiber": 4.5,  "satfat": 0,    "sodium": 5 },
 
   "spinach-raw":             { "name": "spinach, raw",                  "kcal": 23,  "protein": 2.9,  "carb": 3.6,  "fat": 0.4,  "fiber": 2.2,  "satfat": 0.1,  "sodium": 79 },
   "kale-raw":                { "name": "kale, raw",                     "kcal": 49,  "protein": 4.3,  "carb": 8.8,  "fat": 0.9,  "fiber": 3.6,  "satfat": 0.1,  "sodium": 38 },
@@ -72,6 +73,9 @@
   "salt-added":              { "name": "salt, added in cooking",        "kcal": 0,   "protein": 0,    "carb": 0,    "fat": 0,    "fiber": 0,    "satfat": 0,    "sodium": 38758 },
   "lemon-juice":             { "name": "lemon juice",                   "kcal": 22,  "protein": 0.4,  "carb": 6.9,  "fat": 0.2,  "fiber": 0.3,  "satfat": 0,    "sodium": 1 },
   "vinegar":                 { "name": "vinegar",                       "kcal": 19,  "protein": 0,    "carb": 0.9,  "fat": 0,    "fiber": 0,    "satfat": 0,    "sodium": 5 },
+  "rice-vinegar":            { "name": "rice vinegar, unseasoned",      "kcal": 18,  "protein": 0,    "carb": 0.4,  "fat": 0,    "fiber": 0,    "satfat": 0,    "sodium": 6 },
+  "soy-sauce-low-sodium":    { "name": "soy sauce, reduced sodium",     "kcal": 53,  "protein": 8.1,  "carb": 4.9,  "fat": 0.6,  "fiber": 0.8,  "satfat": 0.1,  "sodium": 3300 },
+  "miso-white":              { "name": "miso, white",                   "kcal": 198, "protein": 12.8, "carb": 25.4, "fat": 6.0,  "fiber": 5.4,  "satfat": 1.0,  "sodium": 3728 },
   "mustard-dijon":           { "name": "Dijon mustard",                 "kcal": 66,  "protein": 4.4,  "carb": 5.8,  "fat": 3.3,  "fiber": 3.3,  "satfat": 0.2,  "sodium": 1900 },
   "parsley":                 { "name": "parsley / cilantro / herbs",    "kcal": 36,  "protein": 3.0,  "carb": 6.3,  "fat": 0.8,  "fiber": 3.3,  "satfat": 0.1,  "sodium": 56 }
 }

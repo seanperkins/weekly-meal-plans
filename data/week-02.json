@@ -1,0 +1,208 @@
+{
+  "week": 2,
+  "subtitle": "Smaller plates, same protein &middot; built around the chicken and greens already in the fridge",
+  "sheetNote": "Protein first &middot; 3 L water &middot; no alcohol",
+  "groceryNote": "Rinse every can of beans. The sodium figures on the week sheet assume you did — they use drained-and-rinsed values, which run about 40% below drained-only. Skip the rinse and each day lands roughly 300 mg higher.",
+  "targets": [
+    {
+      "value": "1,850–2,130",
+      "label": "calories"
+    },
+    {
+      "value": "173–212 g",
+      "label": "protein"
+    },
+    {
+      "value": "39–44 g",
+      "label": "fiber"
+    },
+    {
+      "value": "&lt;16 g",
+      "label": "sat fat"
+    },
+    {
+      "value": "&lt;25 g",
+      "label": "added sugar"
+    },
+    {
+      "value": "&lt;2,300 mg",
+      "label": "sodium"
+    }
+  ],
+  "days": [
+    {
+      "day": "Mon",
+      "training": "Strength A",
+      "strength": true,
+      "breakfast": "protein-oat-pancakes",
+      "lunch": "chicken-shawarma-bowl",
+      "snack": "S9",
+      "dinner": "miso-ginger-chicken-greens"
+    },
+    {
+      "day": "Tue",
+      "training": "Zone 2",
+      "strength": false,
+      "breakfast": "protein-overnight-oats",
+      "breakfastOverride": {
+        "berries-mixed": 100,
+        "whey-isolate": 45
+      },
+      "lunch": "lentil-tuna-power-bowl",
+      "snack": "S9",
+      "dinner": "slow-roasted-salmon"
+    },
+    {
+      "day": "Wed",
+      "training": "Rest / walk",
+      "strength": false,
+      "breakfast": "protein-oat-pancakes",
+      "lunch": "chicken-shawarma-bowl",
+      "snack": "S8",
+      "dinner": "seared-trout-white-beans"
+    },
+    {
+      "day": "Thu",
+      "training": "Strength B",
+      "strength": true,
+      "breakfast": "protein-overnight-oats",
+      "breakfastOverride": {
+        "berries-mixed": 100
+      },
+      "lunch": "turkey-black-bean-chili",
+      "snack": "S9",
+      "dinner": "tuscan-chicken-white-beans"
+    },
+    {
+      "day": "Fri",
+      "training": "Zone 2",
+      "strength": false,
+      "breakfast": "protein-oat-pancakes",
+      "lunch": "lentil-tuna-power-bowl",
+      "snack": "S8",
+      "dinner": "sheet-pan-chicken"
+    },
+    {
+      "day": "Sat",
+      "training": "Strength C",
+      "strength": true,
+      "breakfast": "protein-oat-pancakes",
+      "lunch": "chicken-chickpea-chopped-salad",
+      "snack": "S9",
+      "dinner": "slow-roasted-salmon"
+    },
+    {
+      "day": "Sun",
+      "training": "Long walk",
+      "strength": false,
+      "breakfast": "low-appetite-shake",
+      "lunch": "chicken-shawarma-bowl",
+      "snack": "S8",
+      "dinner": "turkey-black-bean-chili"
+    }
+  ],
+  "panels": [
+    {
+      "title": "What changed from week 1",
+      "highlight": "<strong>Week 1's plates were too big.</strong> Same protein, about 17% less food by weight — the average meal drops from 601 g to 501 g.",
+      "items": [
+        "<strong>Greens go in the pan, not the bowl.</strong> The shawarma bowl and miso chicken wilt 70&ndash;180 g of raw leaves to a couple of spoonfuls — same fiber, far less volume.",
+        "The 1,020 g chana masala and 966 g makhani are out. Meals over 600 g: 7 &rarr; 4.",
+        "<strong>Saturday's salad is still 762 g</strong> — the one oversized plate, kept to use up the mixed greens. Eat the chicken and chickpeas first.",
+        "<strong>Calories went back in as nuts.</strong> Cutting volume cost ~300 kcal/day; S8 and S9 return 272 of it in 58 g.",
+        "Monday runs 212 g protein — above the 170&ndash;180 target, which is fine."
+      ]
+    },
+    {
+      "title": "Use these up first",
+      "highlight": "<strong>Cook all the leftover chicken on prep day.</strong> Raw chicken held since the week-1 shop is at the end of its life — more than two days and it is a bin decision, not a dinner one.",
+      "items": [
+        "Built to eat the chicken down: 3 shawarma bowls, the chopped salad, 3 chicken dinners.",
+        "Buy about <strong>1 lb more breast</strong> — the week uses just under 2½ lb raw. Friday's thighs are covered.",
+        "Spinach: 19 oz across five recipes. Mixed greens: Saturday's salad only. Kale: a third of a bunch, on Monday.",
+        "Every figure here is computed from ingredient weights, not typed."
+      ]
+    },
+    {
+      "title": "Hungry? Add one",
+      "items": [
+        "1 oz almonds or walnuts &mdash; <em>170 kcal, 6 g P</em>",
+        "Whey scoop + 1 tbsp peanut butter &mdash; <em>205 kcal, 29 g P</em>",
+        "&frac12; cup beans + 1 tbsp olive oil &mdash; <em>230 kcal, 8 g P</em>",
+        "3 oz more protein at dinner &mdash; <em>150 kcal, 25 g P</em>"
+      ],
+      "subtitle": "Prep day — 75 min",
+      "subitems": [
+        "<strong>Cook every piece of chicken you have</strong> — to 165&deg;F, slice, refrigerate",
+        "Turkey chili, full batch (4 servings)",
+        "&frac23; cup bulgur &middot; &frac12; cup lentils &middot; &frac13; cup barley &middot; &frac12; cup rice — all dry",
+        "2 jars overnight oats",
+        "Chop broccoli and Brussels"
+      ]
+    }
+  ],
+  "grocery": {
+    "Already in your fridge — check before you buy": [
+      "<strong>Chicken breast</strong> — most of last week's 1½ lb. Cook all of it on prep day; it does not keep another week raw.",
+      "<strong>Chicken thighs</strong> — 7 oz, covers Friday's sheet pan",
+      "<strong>Spinach, mixed greens, kale</strong> — the week uses 19 oz spinach, 5 oz of mixed greens, and about 2 oz of kale",
+      "Spices: cumin, coriander, smoked paprika, turmeric, cinnamon, cayenne, oregano, thyme, chili powder, chili flakes, garlic powder, everything-bagel seasoning",
+      "Oils &amp; acids: olive oil, toasted sesame oil, neutral oil, red wine vinegar, rice vinegar, Dijon, low-sodium soy sauce",
+      "Protein powder — the week uses <strong>340 g, about 11 scoops</strong> &middot; low-sodium chicken broth &middot; cornstarch"
+    ],
+    "Meat & seafood": [
+      "Chicken breast — <strong>1 lb raw, in addition to what you have</strong> <em>(the week needs just under 2½ lb of raw breast in total)</em>",
+      "Salmon fillets — 2 × 5¼ oz raw",
+      "Rainbow trout or steelhead — 6 oz raw",
+      "Ground turkey, 93% lean — 1¼ lb"
+    ],
+    "Dairy & eggs": [
+      "Liquid egg whites — 24 oz <em>(the pancakes use a generous ½ cup, four mornings)</em>",
+      "Low-fat cottage cheese — 16 oz",
+      "Nonfat Greek yogurt — 32 oz",
+      "Unsweetened soy milk — 1 quart"
+    ],
+    "Produce": [
+      "Spinach — top up to about 20 oz if you're short",
+      "Broccoli — 2 heads",
+      "Brussels sprouts — ½ lb",
+      "Cherry tomatoes — 2½ pints",
+      "Cucumber — 1",
+      "Yellow onions — 2 · red onion — 1",
+      "Garlic — 2 heads · ginger — 1 knob",
+      "Sweet potato — 1 · avocado — 1",
+      "Lemons — 4",
+      "Parsley · dill"
+    ],
+    "Frozen": [
+      "Mixed berries — 2 lb",
+      "Shelled edamame — 1 bag"
+    ],
+    "Pantry & canned": [
+      "Bulgur — ⅔ cup dry <em>(new this week — the shawarma bowl)</em>",
+      "White miso — small tub <em>(new this week — keeps for months)</em>",
+      "Rolled oats — 4 cups",
+      "Pearl barley — ⅓ cup dry",
+      "Green or brown lentils — ⅔ cup dry",
+      "Brown rice — small bag",
+      "Chickpeas — 2 cans",
+      "Cannellini beans — 2 cans",
+      "Black beans — 2 cans",
+      "Crushed tomatoes, no salt added — 28 oz",
+      "Tuna in water — 2 cans",
+      "Almonds — 8 oz <em>(1 oz every day, in S8 and S9)</em>",
+      "Walnuts · ground flaxseed · chia seeds · tahini · capers",
+      "Natural peanut butter"
+    ]
+  },
+  "swaps": [
+    "Bulgur → couscous, quinoa, or farro — keep barley or oats somewhere in the day",
+    "White miso → 1 tsp more low-sodium soy sauce plus a pinch of sugar; the sodium lands about the same",
+    "Trout → arctic char, or canned wild salmon",
+    "Salmon → arctic char, steelhead",
+    "Chicken breast → turkey breast, cod, halibut",
+    "Almonds → walnuts or pistachios; the calories are what matter here, not the nut",
+    "Whey → soy or pea protein isolate",
+    "All meat and fish weights are <strong>raw</strong> except the shawarma and salad chicken, which are cooked weights from prep day"
+  ]
+}

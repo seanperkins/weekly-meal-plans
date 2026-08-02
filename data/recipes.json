@@ -137,6 +137,66 @@
     ],
     "note": "A backup for mornings when a full breakfast is a struggle."
   },
+  "protein-oat-pancakes": {
+    "code": "B4",
+    "name": "Protein Oat Pancakes",
+    "category": "Breakfast",
+    "time": "12 min",
+    "qty": [
+      {
+        "ref": "oats-dry",
+        "g": 55,
+        "display": "⅔ cup rolled oats (55 g), blitzed to a rough flour"
+      },
+      {
+        "ref": "egg-white",
+        "g": 132,
+        "display": "4 egg whites — 132 g, a generous ½ cup from a carton"
+      },
+      {
+        "ref": "cottage-cheese-lowfat",
+        "g": 90,
+        "display": "scant ½ cup low-fat cottage cheese (90 g)"
+      },
+      {
+        "ref": "whey-isolate",
+        "g": 25,
+        "display": "¾ scoop whey or soy protein isolate (25 g)"
+      },
+      {
+        "ref": "flaxseed-ground",
+        "g": 7,
+        "display": "1 tbsp ground flaxseed"
+      },
+      {
+        "ref": "spices-dry",
+        "g": 1,
+        "display": "cinnamon and vanilla"
+      },
+      {
+        "ref": "neutral-oil",
+        "g": 3,
+        "display": "⅔ tsp neutral oil for the pan"
+      },
+      {
+        "ref": "berries-mixed",
+        "g": 80,
+        "display": "heaping ½ cup berries, warmed 40 seconds in the microwave"
+      },
+      {
+        "ref": "walnuts",
+        "g": 12,
+        "display": "1½ tbsp chopped walnuts, over the top"
+      }
+    ],
+    "method": [
+      "Blitz the oats to a rough flour, then blend everything except the berries and the pan oil until smooth. Let the batter sit 5 minutes — the oats drink the liquid and the batter thickens to something you can actually pour.",
+      "Medium-low heat, oil the pan, three pancakes. Cook until the edges look dry and the surface stops shining, about 3 minutes, then 1–2 minutes on the second side — they are done when the centre springs back instead of denting, which matters here because the batter is mostly egg white.",
+      "Keep the heat down. Whey scorches well before the middle sets, and a browned protein pancake tastes burnt rather than toasted.",
+      "Warmed berries over the top instead of syrup — they collapse into something close to a compote."
+    ],
+    "note": "Built for a smaller stomach. Same protein as the scramble in roughly two-thirds the volume, because the batter cooks down instead of arriving as a bowl of curds plus a side of fruit. There is no leavening in it — these are dense, closer to a Scotch pancake than a diner stack. Cooking drives off water, so what lands on the plate is smaller than the 405 g of ingredients suggests."
+  },
   "chicken-chickpea-chopped-salad": {
     "code": "L1",
     "name": "Chicken & Chickpea Chopped Salad",
@@ -308,6 +368,77 @@
       "Assemble, dress, and top with the quartered eggs."
     ],
     "note": "The oil toss is what makes this work — cornstarch needs fat to brown and crisp; baked dry it dehydrates into a chalky white powder. One yolk plus two extra whites keeps the protein and drops the saturated fat, which matters because this bowl shares a day with the salmon. The eggs are part of the base recipe, not an optional extra — the week's totals assume them."
+  },
+  "chicken-shawarma-bowl": {
+    "code": "L5",
+    "name": "Chicken Shawarma Bowl",
+    "category": "Lunch",
+    "time": "10 min from prepped chicken",
+    "qty": [
+      {
+        "ref": "chicken-breast-cooked",
+        "g": 130,
+        "display": "4½ oz cooked chicken breast, sliced (from prep day — about 6 oz raw)"
+      },
+      {
+        "ref": "bulgur-cooked",
+        "g": 100,
+        "display": "½ cup cooked bulgur"
+      },
+      {
+        "ref": "chickpeas-canned",
+        "g": 60,
+        "display": "⅓ cup chickpeas, rinsed well"
+      },
+      {
+        "ref": "spinach-raw",
+        "g": 70,
+        "display": "2½ cups spinach, wilted in the pan"
+      },
+      {
+        "ref": "greek-yogurt-nonfat",
+        "g": 80,
+        "display": "⅓ cup nonfat Greek yogurt for the garlic sauce"
+      },
+      {
+        "ref": "garlic",
+        "g": 6,
+        "display": "2 cloves garlic — one in the pan, one grated raw into the yogurt"
+      },
+      {
+        "ref": "spices-dry",
+        "g": 3,
+        "display": "1 tsp shawarma spice: cumin, coriander, smoked paprika, turmeric, cinnamon, black pepper"
+      },
+      {
+        "ref": "lemon-juice",
+        "g": 10,
+        "display": "juice of ¼ lemon"
+      },
+      {
+        "ref": "olive-oil",
+        "g": 7,
+        "display": "1½ tsp olive oil"
+      },
+      {
+        "ref": "tahini",
+        "g": 10,
+        "display": "2 tsp tahini, thinned into the yogurt sauce"
+      },
+      {
+        "ref": "salt-added",
+        "g": 0.5,
+        "display": "salt for the chicken (scant ⅛ tsp)"
+      }
+    ],
+    "method": [
+      "Toss the sliced cooked chicken with the spice blend and half the lemon juice.",
+      "Hot pan, olive oil, sliced garlic for 30 seconds, then the chicken — about 2 minutes, until it has caught some colour and is hot all the way through. It is already cooked; you are toasting it and reheating it, not cooking it.",
+      "Spinach into the same pan off the heat. It collapses to a couple of tablespoons, which is the point — all of the leaf, none of the bowl.",
+      "Warm bulgur and rinsed chickpeas underneath, chicken and spinach on top.",
+      "Grate the second garlic clove into the yogurt with the tahini, the rest of the lemon and a pinch of salt. It will seize and go pasty before it loosens — keep adding water a teaspoon at a time until it pours. Spoon over."
+    ],
+    "note": "The compact answer to the chopped salad: near-identical protein in about 60% of the plate volume, because the greens are wilted rather than raw and the bulk vegetables are gone. The chicken is a **cooked** weight from the prep-day batch."
   },
   "turkey-black-bean-chili": {
     "code": "D2 / L4",
@@ -700,13 +831,85 @@
     ],
     "note": "At 2 tsp of oil there is not enough fat for the classic *bhuna* oil-separation cue — that needs nearer 1½ tbsp. The thick-paste cue above is the right one at this fat level; if you wait for oil to bead, the tomato will scorch first. The raita is not a garnish: it carries about 23 g of the dish's protein, which is what makes this work as a training-day dinner."
   },
+  "miso-ginger-chicken-greens": {
+    "code": "D8",
+    "name": "Miso-Ginger Chicken with Sesame Greens",
+    "category": "Dinner",
+    "time": "20 min",
+    "qty": [
+      {
+        "ref": "chicken-breast-raw",
+        "g": 180,
+        "display": "6¼ oz chicken breast (raw weight), sliced thin across the grain"
+      },
+      {
+        "ref": "miso-white",
+        "g": 8,
+        "display": "1½ tsp white miso"
+      },
+      {
+        "ref": "soy-sauce-low-sodium",
+        "g": 5,
+        "display": "1 tsp reduced-sodium soy sauce"
+      },
+      {
+        "ref": "edamame-shelled",
+        "g": 80,
+        "display": "½ cup shelled edamame"
+      },
+      {
+        "ref": "spinach-raw",
+        "g": 120,
+        "display": "4 cups spinach"
+      },
+      {
+        "ref": "kale-raw",
+        "g": 60,
+        "display": "3 cups kale, stems stripped, torn small"
+      },
+      {
+        "ref": "brown-rice-cooked",
+        "g": 130,
+        "display": "⅔ cup cooked brown rice"
+      },
+      {
+        "ref": "ginger",
+        "g": 8,
+        "display": "1 heaping tbsp grated fresh ginger (8 g)"
+      },
+      {
+        "ref": "garlic",
+        "g": 6,
+        "display": "2 cloves garlic"
+      },
+      {
+        "ref": "rice-vinegar",
+        "g": 8,
+        "display": "1½ tsp rice vinegar"
+      },
+      {
+        "ref": "sesame-oil",
+        "g": 5,
+        "display": "1 tsp toasted sesame oil"
+      }
+    ],
+    "method": [
+      "Whisk miso, soy sauce, rice vinegar and half the ginger with 2 tbsp water. Miso seizes into lumps if it goes into a hot pan dry — loosen it first.",
+      "Sear the chicken in half the sesame oil over high heat, 2 minutes a side, and take it out while the middle is barely done.",
+      "Rest of the oil, garlic and remaining ginger for 30 seconds, then the kale with a splash of water and a lid for 2 minutes — kale needs the head start.",
+      "Spinach and edamame in, tossing until the spinach has collapsed. 180 g of raw leaves becomes about two large spoonfuls; that is the whole trick of this dish.",
+      "Chicken back in with the sauce, 1 minute to glaze and finish cooking through to 165°F. Over the rice.",
+      "No salt goes in beyond the miso and soy — between them they carry about 460 mg, which is the dish's entire salt budget."
+    ],
+    "note": "There is no added salt line here because the miso and the soy sauce are the salt. Miso is 3,728 mg sodium per 100 g and reduced-sodium soy 3,300, so the 13 g between them is most of the 674 mg this dish carries — doubling the miso 'for flavour' puts the day over. Uses up spinach and kale fast: 180 g of raw greens per serving, wilted down to almost nothing on the plate."
+  },
   "snacks": {
     "code": "S",
     "name": "Snacks",
     "category": "Snack",
     "time": "2–5 min",
     "isVariantSet": true,
-    "note": "Protein per option varies a lot — S1, S2 and S6 are the 25–30 g options. S3, S5 and S7 are lighter and S4 is a shake, so check the figure before swapping one for another.",
+    "note": "Protein per option varies a lot — S1, S2, S6, S8 and S9 are the 24–31 g options. S3, S5 and S7 are lighter and S4 is a bare shake, so check the figure before swapping one for another. S8 and S9 are the low-volume, high-calorie pair: use them on days when fitting the food in is harder than wanting it.",
     "variants": [
       {
         "code": "S1",
@@ -827,6 +1030,45 @@
             "ref": "salt-added",
             "g": 0.3,
             "display": "salt and pepper"
+          }
+        ]
+      },
+      {
+        "code": "S8",
+        "name": "Greek yogurt & almonds",
+        "detail": "¾ cup nonfat Greek yogurt, 1 oz almonds, a scant ½ cup berries. The dense version of S1 — almost 300 kcal in a small bowl, for days the volume of food is the problem rather than the appetite.",
+        "qty": [
+          {
+            "ref": "greek-yogurt-nonfat",
+            "g": 170,
+            "display": "¾ cup nonfat Greek yogurt"
+          },
+          {
+            "ref": "almonds",
+            "g": 28,
+            "display": "1 oz almonds (about 23)"
+          },
+          {
+            "ref": "berries-mixed",
+            "g": 60,
+            "display": "scant ½ cup berries (60 g)"
+          }
+        ]
+      },
+      {
+        "code": "S9",
+        "name": "Post-workout shake & almonds",
+        "detail": "1 scoop whey in water with 1 oz almonds alongside. 272 kcal in 58 g — the most calories per unit of volume anywhere on this plan, which is the point on a training day.",
+        "qty": [
+          {
+            "ref": "whey-isolate",
+            "g": 30,
+            "display": "1 scoop whey or soy protein isolate"
+          },
+          {
+            "ref": "almonds",
+            "g": 28,
+            "display": "1 oz almonds (about 23)"
           }
         ]
       }
