@@ -46,6 +46,9 @@ def make_project(base):
     project = base / "sites" / "health" / "meal-plan-site"
     for name in ("scripts", "data", "assets"):
         shutil.copytree(ROOT / name, project / name, ignore=shutil.ignore_patterns("__pycache__"))
+    for extra in (project / "data").glob("week-*.json"):
+        if extra.name not in ("week-01.json", "week-02.json"):
+            extra.unlink()
     return project
 
 
