@@ -182,6 +182,33 @@ panel text in that week's JSON or adjust the `@media print` block in
 
 ---
 
+## Private kitchen loop
+
+Local tools that plan and shop against a `kitchen-inventory` checkout. Reports
+and drafts land in the gitignored `private/` folder, and `build.py` reads
+neither that folder nor the inventory.
+
+```sh
+python3 scripts/kitchen_loop.py grocery --week 2       # buy / check shelf / already have
+python3 scripts/kitchen_loop.py readiness              # recipes ranked by what is on hand
+python3 scripts/kitchen_loop.py plan-week --week 3     # draft in private/ (--style varied)
+python3 scripts/kitchen_loop.py promote-week --week 3  # write data/week-03.json
+python3 scripts/kitchen_loop.py cook S4+ --dry-run     # drop --dry-run to apply
+python3 scripts/kitchen_loop.py shop --week 2 --all-buy --dry-run  # or --refs a,b
+python3 scripts/kitchen_loop.py undo <undoId>
+python3 scripts/kitchen_server.py                      # dashboard at http://127.0.0.1:3001
+```
+
+The kitchen is expected at `../../kitchen-inventory` relative to this repo; set
+`KITCHEN_INVENTORY_DIR` or pass `--kitchen-dir` otherwise. Stock changes need
+Node, either through the running kitchen server or its command-line tool.
+
+`promote-week` keeps only the draft's recipe slugs and snack codes and
+regenerates the rest of the week file. It never runs git, so review the file,
+build and commit yourself.
+
+---
+
 ## Building one of these for someone else
 
 This repo doubles as a Claude Code plugin. The five skills in [`skills/`](skills/)
