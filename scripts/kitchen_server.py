@@ -114,7 +114,7 @@ async function sync(path, key, body) {
         await load();
       }));
   } catch (error) {
-    if (error.status) syncIds.delete(key);
+    if (error.status && error.status < 500) syncIds.delete(key);
     report(error);
   }
   await load();
@@ -343,8 +343,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _cook(self, data):
         result = loop.cook(self._workspace(), data.get("recipeSlug"), data.get("batches", 1),
-                           data.get("includeStaples") is True, sync_id=data.get("syncId"),
-                           changes=data.get("changes"), source=SOURCE)
+                           data.get("includeStaples") is True, sync_id=data.get("syncId"), source=SOURCE)
         return {key: result[key] for key in ("revision", "appliedCount", "undoId", "duplicate")}
 
     def _shop(self, data):

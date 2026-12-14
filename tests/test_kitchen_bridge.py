@@ -39,7 +39,7 @@ def inventory_item(item_id="one", name="Eggs", **fields):
 def inventory(envelope):
     core = {"version": 2, "revision": 1, "updatedAt": "", "photos": [], "items": [inventory_item()]}
     if envelope == "disk":
-        return dict(core, bulkReplaceRevision=0, syncLog=[])
+        return dict(core, source="disk", bulkReplaceRevision=0, syncLog=[])
     return dict(core, source="seed", recentSyncs=[])
 
 
@@ -109,11 +109,12 @@ def test_override_pins_replace_aliases_and_ignores_win(tmp_path):
 ])
 def test_universal_units_and_known_containers(unit, grams):
     spec = KITCHEN_MAP["black-beans-canned"]
-    assert bridge.estimate_item_grams(inventory_item(unit=unit, quantity=2), spec) == grams
+    per_unit = bridge.item_grams_per_unit(inventory_item(unit=unit, quantity=2), spec)
+    assert (None if per_unit is None else per_unit * 2) == grams
     spec = dict(spec, unit_grams={"g": 500})
-    assert bridge.estimate_item_grams(inventory_item(unit="g", quantity=2), spec) == 2
-    assert bridge.estimate_item_grams(inventory_item(unit="can", status="out"), spec) is None
-    assert bridge.estimate_item_grams(inventory_item(unit="can", quantity=0), spec) is None
+    assert bridge.item_grams_per_unit(inventory_item(unit="g", quantity=2), spec) * 2 == 2
+    assert bridge.estimate_item_pool_units(inventory_item(unit="can", status="out"), spec) is None
+    assert bridge.estimate_item_pool_units(inventory_item(unit="can", quantity=0), spec) is None
 
 
 def test_shared_pool_handles_shell_eggs_liquid_whites_and_raw_chicken():
@@ -124,7 +125,7 @@ def test_shared_pool_handles_shell_eggs_liquid_whites_and_raw_chicken():
     shell_eggs_by_weight = inventory_item(unit="g", quantity=600)
     assert bridge.estimate_item_pool_units(shell_eggs_by_weight, whites) == 12
     liquid = inventory_item(name="Liquid Egg Whites", unit="bottle")
-    assert bridge.estimate_item_grams(liquid, whites) == 454
+    assert bridge.item_grams_per_unit(liquid, whites) == 454
     assert bridge.estimate_item_pool_units(liquid, whites) == pytest.approx(454 / 33)
     assert not bridge.match_ref_items("egg-whole", whole, [liquid])
     cooked = KITCHEN_MAP["chicken-breast-cooked"]
@@ -166,7 +167,7 @@ def test_local_override_isolates_both_transports(setting, tmp_path, monkeypatch)
 
     def fake_run(args, **kwargs):
         calls.append((args, kwargs))
-        return subprocess.CompletedProcess(args, 0, json.dumps(inventory("http")), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps(inventory("disk")), "")
 
     monkeypatch.setattr(bridge.subprocess, "run", fake_run)
     assert bridge.load_inventory(config)["source"] == "seed_fallback"
@@ -301,6 +302,30 @@ def test_disk_accepts_legacy_expiry_and_out_quantity(tmp_path):
     path.write_text(json.dumps(state))
     config = bridge.resolve_kitchen_config(inventory_path=path, env={})
     assert bridge.load_inventory(config) == dict(state, source="disk")
+
+
+@pytest.mark.parametrize("mutator", [
+    lambda s: s.update(syncLog=[None]),
+    lambda s: s.update(source="http"),
+    lambda s: s.update(revision=3, syncLog=[
+        {"undoId": "u1", "syncId": "s1", "type": "consume", "appliedRevision": 2, "undoneAt": None,
+         "summary": "x", "beforeItems": {}, "createdIds": [], "addedPhotoIds": []},
+        {"undoId": "u2", "syncId": "s2", "type": "consume", "appliedRevision": 2, "undoneAt": None,
+         "summary": "y", "beforeItems": {}, "createdIds": [], "addedPhotoIds": []},
+    ]),
+    lambda s: s.update(revision=2, syncLog=[
+        {"undoId": "u1", "syncId": "s1", "type": "consume", "appliedRevision": 2, "undoneAt": None,
+         "summary": "x", "beforeItems": {"bad": {"id": "other"}}, "createdIds": [], "addedPhotoIds": []},
+    ]),
+])
+def test_disk_validation_rejects_corrupt_sync_log_matching_node_contract(tmp_path, mutator):
+    path = tmp_path / "inventory.json"
+    state = inventory("disk")
+    mutator(state)
+    path.write_text(json.dumps(state))
+    config = bridge.resolve_kitchen_config(inventory_path=path, env={})
+    with pytest.raises(bridge.InventoryCorruptError):
+        bridge.load_inventory(config)
 
 
 def test_missing_inventory_is_actionable_and_side_effect_free(tmp_path):

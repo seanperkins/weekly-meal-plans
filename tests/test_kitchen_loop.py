@@ -331,6 +331,22 @@ def test_impossible_bands_name_the_closest_candidate(workspace):
     assert "Mon protein" in message and "< 10000" in message
 
 
+def test_varied_plan_never_exceeds_1440_yields_even_on_total_failure(workspace, monkeypatch):
+    yields = 0
+    original = loop._varied_schedules
+
+    def counting(*args, **kwargs):
+        nonlocal yields
+        for schedule in original(*args, **kwargs):
+            yields += 1
+            yield schedule
+
+    monkeypatch.setattr(loop, "_varied_schedules", counting)
+    with pytest.raises(loop.PlannerError):
+        loop.plan_next_week(workspace([]), 3, "varied", {"min_protein": 10000})
+    assert 0 < yields <= 1440
+
+
 def synthetic_workspace(project, workspace, breakfast_slug):
     def ingredient(name, **macros):
         return {"name": name, **dict.fromkeys(("kcal", "protein", "carb", "fat", "fiber", "satfat", "sodium"), 0),
@@ -661,3 +677,57 @@ def test_shop_restocks_out_rows_from_zero_and_creates_the_rest(workspace, invent
     assert loop.compute_pantry_grocery(workspace(), 2)["buy"] == []
     loop.undo(ws, result["undoId"])
     assert set(stored(inventory_path)) == {"whey"} and stored(inventory_path)["whey"]["quantity"] == 7
+
+
+@needs_node
+def test_cook_and_shop_send_base_revision_and_prevent_stale_or_concurrent_duplication(workspace, inventory_path, monkeypatch):
+    ws = workspace([whey(quantity=500, unit="g")])
+    original_sync = bridge.sync_inventory
+
+    def mutate_before_sync(config, action, payload):
+        assert payload["baseRevision"] == 1
+        data = read_state(inventory_path)
+        data["revision"] = 2
+        data["items"][0].update(quantity=1, unit="kg", itemRevision=2)
+        inventory_path.write_text(json.dumps(data), encoding="utf-8")
+        return original_sync(config, action, payload)
+
+    monkeypatch.setattr(bridge, "sync_inventory", mutate_before_sync)
+    with pytest.raises(bridge.KitchenSyncError) as failure:
+        loop.cook(ws, "S4+", sync_id="stale-cook")
+    assert failure.value.status_code == 409
+    assert stored(inventory_path)["whey"]["quantity"] == 1
+    assert stored(inventory_path)["whey"]["unit"] == "kg"
+
+    # Concurrent shop calls planned against the same empty store must not create duplicate rows.
+    monkeypatch.setattr(bridge, "sync_inventory", original_sync)
+    ws_empty = workspace([])
+    barrier = threading.Barrier(2)
+
+    def racing_sync(config, action, payload):
+        barrier.wait(timeout=5)
+        return original_sync(config, action, payload)
+
+    monkeypatch.setattr(bridge, "sync_inventory", racing_sync)
+    outcomes = []
+
+    def runner(sid):
+        try:
+            outcomes.append(("ok", loop.shop(ws_empty, 2, ["whey-isolate"], sync_id=sid)))
+        except bridge.KitchenSyncError as exc:
+            outcomes.append(("err", exc.status_code))
+
+    threads = [threading.Thread(target=runner, args=(f"race-{i}",)) for i in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(kind for kind, _ in outcomes) == ["err", "ok"]
+    assert [code for kind, code in outcomes if kind == "err"] == [409]
+    assert len(read_state(inventory_path)["items"]) == 1
+    # Retrying the committed syncId against a newer revision still returns duplicate=True.
+    monkeypatch.setattr(bridge, "sync_inventory", original_sync)
+    winner_id = next(r for kind, r in outcomes if kind == "ok")
+    assert winner_id["appliedCount"] == 1
+    sync_id = read_state(inventory_path)["syncLog"][0]["syncId"]
+    assert loop.shop(workspace(), 2, ["whey-isolate"], sync_id=sync_id)["duplicate"] is True

@@ -28,11 +28,11 @@ UNIVERSAL_UNITS = {
     "lb": 453.592, "lbs": 453.592, "pound": 453.592, "pounds": 453.592,
     "ml": 1.0, "l": 1000.0, "liter": 1000.0, "liters": 1000.0,
 }
-COARSE_UNIVERSAL_UNITS = {
-    "kg", "kilogram", "kilograms", "lb", "lbs", "pound", "pounds", "l", "liter", "liters",
-}
 API_ORIGIN = re.compile(r"http://(?:127\.0\.0\.1|localhost):([0-9]{1,5})")
 UPLOAD_ID = re.compile(r"upload-[a-f0-9-]{36}")
+SCAN_ID = re.compile(r"[a-f0-9-]{36}")
+SYNC_TOKEN = re.compile(r"[a-zA-Z0-9._:-]{1,128}")
+RECIPE_TOKEN = re.compile(r"[a-zA-Z0-9._:+-]{1,128}")
 
 
 class InventoryCorruptError(ValueError):
@@ -110,7 +110,7 @@ def _valid_item(item, revision, photo_ids):
         and type(item.get("lowStock", False)) is bool
         and isinstance(item.get("updatedAt", ""), str)
         and type(item_revision) is int and 1 <= item_revision <= revision
-        and "photo" in item and (photo is None or (_valid_photo_id(photo) and photo in photo_ids))
+        and "photo" in item and (photo is None or (_valid_photo_id(photo) and (photo_ids is None or photo in photo_ids)))
         and isinstance(position, list) and len(position) == 2
         and all(type(value) in (int, float) and 0 <= value <= 100 for value in position)
     )
@@ -130,6 +130,49 @@ def _valid_photo(photo):
     )
 
 
+def _valid_sync_entry(entry, revision, bulk_revision):
+    if not isinstance(entry, dict):
+        return False
+    applied = entry.get("appliedRevision")
+    entry_type = entry.get("type")
+    undone_at = entry.get("undoneAt")
+    if (
+        not isinstance(entry.get("undoId"), str) or not SYNC_TOKEN.fullmatch(entry["undoId"])
+        or not isinstance(entry.get("syncId"), str) or not SYNC_TOKEN.fullmatch(entry["syncId"])
+        or entry_type not in ("scan_apply", "consume", "restock")
+        or type(applied) is not int or not 2 <= applied <= revision or applied == bulk_revision
+        or (undone_at is not None and (not isinstance(undone_at, str) or not undone_at))
+        or not _bounded_string(entry.get("summary"), 2000)
+    ):
+        return False
+    if entry_type == "scan_apply":
+        if not isinstance(entry.get("scanId"), str) or not SCAN_ID.fullmatch(entry["scanId"]):
+            return False
+    elif "scanId" in entry:
+        return False
+    if "source" in entry and (not isinstance(entry["source"], str) or not SYNC_TOKEN.fullmatch(entry["source"])):
+        return False
+    if "recipeSlug" in entry and (not isinstance(entry["recipeSlug"], str) or not RECIPE_TOKEN.fullmatch(entry["recipeSlug"])):
+        return False
+    if "week" in entry and (type(entry["week"]) is not int or not 1 <= entry["week"] <= 999):
+        return False
+    before_items = entry.get("beforeItems")
+    created_ids = entry.get("createdIds")
+    added_photos = entry.get("addedPhotoIds")
+    if not isinstance(before_items, dict) or not isinstance(created_ids, list) or not isinstance(added_photos, list):
+        return False
+    for item_id, snapshot in before_items.items():
+        if not _valid_item(snapshot, applied - 1, None) or snapshot.get("id") != item_id:
+            return False
+    if not all(isinstance(cid, str) and bool(cid.strip()) and len(cid) < 150 for cid in created_ids):
+        return False
+    if len(set(before_items) | set(created_ids)) != len(before_items) + len(created_ids):
+        return False
+    if not all(isinstance(pid, str) and UPLOAD_ID.fullmatch(pid) is not None for pid in added_photos):
+        return False
+    return len(set(added_photos)) == len(added_photos)
+
+
 def validate_inventory_payload(payload, envelope="disk"):
     if envelope not in ("disk", "http"):
         raise ValueError(f"Unknown inventory envelope: {envelope}")
@@ -140,16 +183,29 @@ def validate_inventory_payload(payload, envelope="disk"):
         or not isinstance(payload.get("updatedAt"), str)
         or not isinstance(payload.get("photos"), list)
         or not isinstance(payload.get("items"), list)
+        or len(payload["items"]) > 10000
     ):
         raise InventoryCorruptError("Invalid v2 inventory header")
     revision = payload["revision"]
     if envelope == "disk":
         bulk_revision = payload.get("bulkReplaceRevision")
+        sync_log = payload.get("syncLog")
         if (
             type(bulk_revision) is not int or not 0 <= bulk_revision <= revision
-            or not isinstance(payload.get("syncLog"), list)
+            or payload.get("source") not in ("seed", "disk")
+            or not isinstance(sync_log, list) or len(sync_log) > 100
         ):
             raise InventoryCorruptError("Invalid disk inventory envelope")
+        previous = 1
+        undo_ids, sync_ids = set(), set()
+        for entry in sync_log:
+            if not _valid_sync_entry(entry, revision, bulk_revision) or entry["appliedRevision"] <= previous:
+                raise InventoryCorruptError("Invalid disk syncLog entry")
+            if entry["undoId"] in undo_ids or entry["syncId"] in sync_ids:
+                raise InventoryCorruptError("Duplicate syncLog IDs")
+            previous = entry["appliedRevision"]
+            undo_ids.add(entry["undoId"])
+            sync_ids.add(entry["syncId"])
     elif not isinstance(payload.get("source"), str) or not isinstance(payload.get("recentSyncs"), list):
         raise InventoryCorruptError("Invalid HTTP inventory envelope")
 
@@ -185,18 +241,19 @@ def _decode_json(raw, source):
         raise InventoryCorruptError(f"Invalid JSON from {source}") from exc
 
 
-def _request_json(url, payload=None):
+def _request_json(url, payload=None, timeout=None):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {} if data is None else {"Content-Type": "application/json"}
     request = Request(url, data=data, headers=headers)
-    with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=2) as response:
+    effective_timeout = (15 if payload is not None else 5) if timeout is None else timeout
+    with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=effective_timeout) as response:
         return _decode_json(response.read(), url)
 
 
 def _check_health(api_url):
     message = f"{api_url} did not identify as kitchen-inventory. Set KITCHEN_API_URL or stop the other service."
     try:
-        health = _request_json(f"{api_url}/api/health")
+        health = _request_json(f"{api_url}/api/health", timeout=2)
     except (HTTPError, InventoryCorruptError) as exc:
         raise ForeignServiceError(message) from exc
     if not isinstance(health, dict) or health.get("ok") is not True or health.get("service") != "kitchen-inventory":
@@ -244,9 +301,7 @@ def load_inventory(config):
         if result.returncode:
             raise InventoryCorruptError(f"Kitchen CLI read failed: {result.stderr.strip()}")
         state = _decode_json(result.stdout, "kitchen CLI")
-        # The CLI may expose the API projection or the validated on-disk state.
-        envelope = "http" if isinstance(state, dict) and "recentSyncs" in state else "disk"
-        return dict(validate_inventory_payload(state, envelope=envelope), source="seed_fallback")
+        return dict(validate_inventory_payload(state, envelope="disk"), source="seed_fallback")
 
     return {
         "source": "unavailable", "revision": 0, "items": [], "photos": [],
@@ -286,7 +341,7 @@ def sync_inventory(config, action, payload):
             body = json.loads(raw)
         except ValueError:
             body = raw
-        status = body.get("status", body.get("statusCode", 500)) if isinstance(body, dict) else 500
+        status = body.get("status", 500) if isinstance(body, dict) else 500
         raise KitchenSyncError(status, body)
     return _decode_json(result.stdout, "kitchen CLI")
 
@@ -373,14 +428,6 @@ def item_grams_per_unit(item, ref_spec):
     if _is_liquid_egg_white(item, ref_spec):
         return ref_spec["liquid_unit_grams"].get(unit)
     return ref_spec["unit_grams"].get(unit)
-
-
-def estimate_item_grams(item, ref_spec) -> float | None:
-    quantity = item["quantity"]
-    if item["status"] != "in" or quantity <= 0:
-        return None
-    grams = item_grams_per_unit(item, ref_spec)
-    return None if grams is None else grams * quantity
 
 
 def item_pool_units_per_unit(item, ref_spec):

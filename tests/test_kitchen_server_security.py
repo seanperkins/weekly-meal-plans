@@ -200,7 +200,6 @@ def test_promote_over_http_guards_existing_weeks(dashboard):
 
 @pytest.mark.parametrize("body", [
     {"recipeSlug": "../x"}, {"recipeSlug": "S4+", "syncId": "has space"},
-    {"recipeSlug": "S4+", "changes": [{"itemId": "whey", "action": "delete"}]},
     {"recipeSlug": "S4+", "batches": "1"},
 ])
 def test_bad_cook_requests_change_nothing(dashboard, body):
@@ -240,12 +239,57 @@ def test_cook_undo_and_conflict_through_the_dashboard(dashboard):
 
 
 @needs_node
-def test_user_adjusted_changes_and_shopping_through_the_dashboard(dashboard):
-    status, cooked = dashboard.post("/api/cook", {
-        "recipeSlug": "S4+", "changes": [{"itemId": "whey", "action": "decrement", "amount": 100}]})
-    assert status == 200 and cooked["appliedCount"] == 1
-    assert stored(dashboard.inventory)["whey"]["quantity"] == 400
+def test_shopping_through_the_dashboard(dashboard):
     status, shopped = dashboard.post("/api/shop", {"week": 2, "refs": ["oats-dry"], "syncId": "trip-2"})
     assert status == 200 and shopped["appliedCount"] == 1 and len(shopped["createdIds"]) == 1
     status, again = dashboard.post("/api/shop", {"week": 2, "refs": ["oats-dry"], "syncId": "trip-2"})
     assert again["duplicate"] is True and again["createdIds"] == []
+
+
+@needs_node
+def test_dashboard_js_retains_sync_id_on_5xx_so_retry_deduplicates(dashboard):
+    import re
+    import subprocess
+    script = re.search(r"<script>([\s\S]*?)</script>", kitchen_server.PAGE).group(1)
+    runner = f"""
+const vm = require("node:vm");
+const sent = [];
+let callCount = 0;
+const elements = new Map();
+const el = () => ({{ textContent: "", value: "", hidden: false, disabled: false, checked: false,
+  replaceChildren() {{}}, setAttribute() {{}}, append() {{}}, dataset: {{}} }});
+const ctx = vm.createContext({{
+  crypto: {{ randomUUID: () => "uuid-" + (sent.length + 1) }},
+  Option: function() {{ return {{}}; }},
+  document: {{
+    getElementById: (id) => (elements.has(id) || elements.set(id, el()), elements.get(id)),
+    createElement: () => el(),
+    querySelectorAll: () => [],
+  }},
+  fetch: async (path, init) => {{
+    if (path.startsWith("/api/state")) return {{ ok: true, status: 200, json: async () => ({{ inventory: {{ source: "disk", revision: 1 }}, weeks: [2], week: 2, grocery: null, readiness: {{ recipes: [] }} }}) }};
+    const body = JSON.parse(init.body);
+    sent.push(body.syncId);
+    callCount++;
+    if (callCount === 1) return {{ ok: false, status: 500, statusText: "Error", json: async () => ({{ error: "timeout" }}) }};
+    return {{ ok: true, status: 200, json: async () => ({{ duplicate: true, appliedCount: 0, undoId: "u1" }}) }};
+  }},
+}});
+vm.runInContext({json.dumps(script)}, ctx);
+(async () => {{
+  await ctx.sync("/api/cook", "cook:S4+:false", {{ recipeSlug: "S4+" }});
+  await ctx.sync("/api/cook", "cook:S4+:false", {{ recipeSlug: "S4+" }});
+  console.log(JSON.stringify(sent));
+}})();
+"""
+    result = subprocess.run(["node", "-e", runner], capture_output=True, text=True, check=True)
+    sent_ids = json.loads(result.stdout)
+    assert len(sent_ids) == 2 and sent_ids[0] == sent_ids[1]
+
+    # Simulate commit-then-lost-reply: first cook commits, retry with retained syncId deduplicates.
+    retained = sent_ids[0]
+    s1, first = dashboard.post("/api/cook", {"recipeSlug": "S4+", "syncId": retained})
+    s2, retry = dashboard.post("/api/cook", {"recipeSlug": "S4+", "syncId": retained})
+    assert s1 == 200 and first["appliedCount"] == 1
+    assert s2 == 200 and retry["duplicate"] is True
+    assert stored(dashboard.inventory)["whey"]["quantity"] == 455

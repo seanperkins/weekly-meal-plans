@@ -509,13 +509,21 @@ def _search(ws, style, bands, stock, readiness):
     lunches, dinners, snacks = _role(ws, "Lunch", "L"), _role(ws, "Dinner", "D"), list(ws.snacks)
     all_breakfasts = _role(ws, "Breakfast", "B")
     preferred = [slug for slug in all_breakfasts if slug != LOW_APPETITE]
+    fallback = [slug for slug in all_breakfasts if slug == LOW_APPETITE]
+    passes = [preferred] + ([fallback] if fallback else [])
 
     closest = None
-    for breakfasts in (preferred, all_breakfasts):
+    total_checks = 0
+    for breakfasts in passes:
+        if not breakfasts:
+            continue
         if style == "batch":
-            def schedules(breakfasts=breakfasts):
-                return _batch_schedules(breakfasts, lunches, dinners, snacks)
+            schedule_iter = _batch_schedules(breakfasts, lunches, dinners, snacks)
         else:
+            remaining_budget = 1440 - total_checks
+            if remaining_budget <= 0:
+                break
+
             def top(pool, count, slot):
                 def valid_days(candidate):
                     choices = [breakfasts, lunches, dinners, snacks]
@@ -524,14 +532,15 @@ def _search(ws, style, bands, stock, readiness):
                 return sorted(pool, key=lambda dish: (-scores[dish], -valid_days(dish), dish))[:count]
 
             pools = (top(breakfasts, 4, 0), top(lunches, 4, 1), top(dinners, 6, 2), top(snacks, 3, 3))
+            schedule_iter = itertools.islice(_varied_schedules(ws, scores, *pools), remaining_budget)
 
-            def schedules(pools=pools):
-                return _varied_schedules(ws, scores, *pools)
-
-        checks, valid = 0, []
-        for slots in schedules():
-            checks += 1
-            if any(breaches(*day) for day in slots):
+        valid = []
+        for slots in schedule_iter:
+            total_checks += 1
+            found = [(index, text) for index, day in enumerate(slots) for text in breaches(*day)]
+            if found:
+                if closest is None or (len(found), slots) < (len(closest[0]), closest[1]):
+                    closest = (found, slots)
                 continue
             used = {dish for day in slots for dish in day}
             bound = sum(scores[dish] for dish in used) + 15 * len(set().union(*(expiring[dish] for dish in used)))
@@ -548,12 +557,7 @@ def _search(ws, style, bands, stock, readiness):
                 score = -negative_bound - 4 * len(buy)
                 if best is None or (-score, slots) < (-best[0], best[1]):
                     best = (score, slots, buy)
-            return best, {"checks": checks, "valid": len(valid)}
-
-        for slots in schedules():
-            found = [(index, text) for index, day in enumerate(slots) for text in breaches(*day)]
-            if closest is None or (len(found), slots) < (len(closest[0]), closest[1]):
-                closest = (found, slots)
+            return best, {"checks": total_checks, "valid": len(valid)}
 
     message = "No valid schedule found within the candidate search space"
     if closest is None:
@@ -759,21 +763,14 @@ def _plan_consume(stock, qty, batches, include_staples):
     return changes, report
 
 
-def _checked_changes(changes):
-    if not isinstance(changes, list) or not all(
-            isinstance(change, dict) and isinstance(change.get("itemId"), str)
-            and change.get("action") in ("decrement", "mark_low") for change in changes):
-        raise ValueError("changes must list itemId with a decrement or mark_low action")
-    return [{key: change[key] for key in ("itemId", "action", "amount") if key in change} for change in changes]
-
-
 def _send(ws, stock, action, changes, sync_id, extra):
     """Sync one batch. A caller-supplied syncId is always sent so a retry reports the original result."""
     if not changes and sync_id is None:
         return {"revision": stock.inventory["revision"], "appliedCount": 0, "undoId": None, "duplicate": False,
                 "createdIds": []}
     response = bridge.sync_inventory(ws.config, action, {
-        "syncId": sync_id or uuid.uuid4().hex, "changes": changes, **extra})
+        "syncId": sync_id or uuid.uuid4().hex, "baseRevision": stock.inventory["revision"],
+        "changes": changes, **extra})
     duplicate = bool(response.get("duplicate"))
     created = []
     if not duplicate:
@@ -783,8 +780,7 @@ def _send(ws, stock, action, changes, sync_id, extra):
             "undoId": response.get("undoId"), "duplicate": duplicate, "createdIds": created}
 
 
-def cook(ws, recipe, batches=1, include_staples=False, dry_run=False, sync_id=None, changes=None,
-         source="meal-plan-cli"):
+def cook(ws, recipe, batches=1, include_staples=False, dry_run=False, sync_id=None, source="meal-plan-cli"):
     """Draw one cooked recipe or snack out of stock."""
     check_sync_id(sync_id)
     if type(batches) is not int or not 1 <= batches <= 100:
@@ -798,8 +794,6 @@ def cook(ws, recipe, batches=1, include_staples=False, dry_run=False, sync_id=No
     stock = Stock(ws)
     _require_inventory(stock)
     planned, report = _plan_consume(stock, qty, batches, include_staples)
-    if changes is not None:
-        planned = _checked_changes(changes)
     result = {"recipe": recipe, "changes": planned, "dry_run": dry_run, **report}
     if not dry_run:
         sent = _send(ws, stock, "consume", planned, sync_id, {"source": source, "recipeSlug": recipe})
