@@ -36,7 +36,6 @@ import kitchen_bridge as bridge  # noqa: E402
 
 FINE_UNITS = {"g", "gram", "grams", "oz", "ounce", "ounces", "ml"}
 LOCATION_PRIORITY = ("Fridge", "Pantry", "Cupboards", "Other", "Freezer")
-SYNC_TOKEN = re.compile(r"[a-zA-Z0-9._:-]{1,128}")
 STATUS_VALUE = {"have": 1.0, "check": 0.5, "buy": 0.0}
 EXPIRING_DAYS = 7
 EPSILON = 1e-9
@@ -78,7 +77,7 @@ def check_week(week):
 
 
 def check_sync_id(sync_id):
-    if sync_id is not None and (not isinstance(sync_id, str) or not SYNC_TOKEN.fullmatch(sync_id)):
+    if sync_id is not None and (not isinstance(sync_id, str) or not bridge.SYNC_TOKEN.fullmatch(sync_id)):
         raise ValueError("syncId must be 1-128 characters of letters, digits, . _ : -")
     return sync_id
 
@@ -510,11 +509,10 @@ def _search(ws, style, bands, stock, readiness):
     all_breakfasts = _role(ws, "Breakfast", "B")
     preferred = [slug for slug in all_breakfasts if slug != LOW_APPETITE]
     fallback = [slug for slug in all_breakfasts if slug == LOW_APPETITE]
-    passes = [preferred] + ([fallback] if fallback else [])
 
     closest = None
     total_checks = 0
-    for breakfasts in passes:
+    for breakfasts in (preferred, fallback):
         if not breakfasts:
             continue
         if style == "batch":
@@ -856,7 +854,7 @@ def shop(ws, week, refs=None, dry_run=False, sync_id=None, source="meal-plan-cli
 
 
 def undo(ws, undo_id, force=False):
-    if not isinstance(undo_id, str) or not SYNC_TOKEN.fullmatch(undo_id):
+    if not isinstance(undo_id, str) or not bridge.SYNC_TOKEN.fullmatch(undo_id):
         raise ValueError("undoId is not a valid identifier")
     response = bridge.sync_inventory(ws.config, "undo", {"undoId": undo_id, "force": bool(force)})
     return {key: response.get(key) for key in ("revision", "undone", "alreadyUndone")}

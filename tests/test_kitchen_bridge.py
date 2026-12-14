@@ -317,6 +317,15 @@ def test_disk_accepts_legacy_expiry_and_out_quantity(tmp_path):
         {"undoId": "u1", "syncId": "s1", "type": "consume", "appliedRevision": 2, "undoneAt": None,
          "summary": "x", "beforeItems": {"bad": {"id": "other"}}, "createdIds": [], "addedPhotoIds": []},
     ]),
+    lambda s: s.update(revision=2, syncLog=[
+        {"undoId": "u1", "syncId": "s1", "type": "consume", "appliedRevision": 2, "undoneAt": "not-a-date",
+         "summary": "x", "beforeItems": {}, "createdIds": [], "addedPhotoIds": []},
+    ]),
+    lambda s: s.update(revision=2, syncLog=[
+        {"undoId": "u1", "syncId": "s1", "type": "consume", "appliedRevision": 2,
+         "summary": "x", "beforeItems": {}, "createdIds": [], "addedPhotoIds": []},
+    ]),
+    lambda s: s.update(updatedAt="not-a-date"),
 ])
 def test_disk_validation_rejects_corrupt_sync_log_matching_node_contract(tmp_path, mutator):
     path = tmp_path / "inventory.json"
@@ -326,6 +335,20 @@ def test_disk_validation_rejects_corrupt_sync_log_matching_node_contract(tmp_pat
     config = bridge.resolve_kitchen_config(inventory_path=path, env={})
     with pytest.raises(bridge.InventoryCorruptError):
         bridge.load_inventory(config)
+
+
+def test_disk_validation_accepts_valid_undone_timestamp(tmp_path):
+    path = tmp_path / "inventory.json"
+    state = inventory("disk")
+    state.update(revision=3, updatedAt="2026-12-13T21:00:00.000Z", syncLog=[
+        {"undoId": "u1", "syncId": "s1", "type": "consume", "appliedRevision": 2,
+         "undoneAt": "2026-12-13T21:00:00.000Z", "summary": "x", "beforeItems": {},
+         "createdIds": [], "addedPhotoIds": []},
+    ])
+    path.write_text(json.dumps(state))
+    config = bridge.resolve_kitchen_config(inventory_path=path, env={})
+    loaded = bridge.load_inventory(config)
+    assert loaded["revision"] == 3 and loaded["syncLog"][0]["undoneAt"] == "2026-12-13T21:00:00.000Z"
 
 
 def test_missing_inventory_is_actionable_and_side_effect_free(tmp_path):

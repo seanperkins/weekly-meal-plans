@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 import unicodedata
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -33,6 +33,17 @@ UPLOAD_ID = re.compile(r"upload-[a-f0-9-]{36}")
 SCAN_ID = re.compile(r"[a-f0-9-]{36}")
 SYNC_TOKEN = re.compile(r"[a-zA-Z0-9._:-]{1,128}")
 RECIPE_TOKEN = re.compile(r"[a-zA-Z0-9._:+-]{1,128}")
+ISO_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z")
+
+
+def _valid_timestamp(value):
+    if not isinstance(value, str) or not ISO_TIMESTAMP.fullmatch(value):
+        return False
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+        return True
+    except ValueError:
+        return False
 
 
 class InventoryCorruptError(ValueError):
@@ -141,7 +152,7 @@ def _valid_sync_entry(entry, revision, bulk_revision):
         or not isinstance(entry.get("syncId"), str) or not SYNC_TOKEN.fullmatch(entry["syncId"])
         or entry_type not in ("scan_apply", "consume", "restock")
         or type(applied) is not int or not 2 <= applied <= revision or applied == bulk_revision
-        or (undone_at is not None and (not isinstance(undone_at, str) or not undone_at))
+        or "undoneAt" not in entry or (undone_at is not None and not _valid_timestamp(undone_at))
         or not _bounded_string(entry.get("summary"), 2000)
     ):
         return False
@@ -193,6 +204,7 @@ def validate_inventory_payload(payload, envelope="disk"):
         if (
             type(bulk_revision) is not int or not 0 <= bulk_revision <= revision
             or payload.get("source") not in ("seed", "disk")
+            or (payload["updatedAt"] != "" and not _valid_timestamp(payload["updatedAt"]))
             or not isinstance(sync_log, list) or len(sync_log) > 100
         ):
             raise InventoryCorruptError("Invalid disk inventory envelope")

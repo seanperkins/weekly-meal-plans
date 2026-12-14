@@ -293,3 +293,41 @@ vm.runInContext({json.dumps(script)}, ctx);
     assert s1 == 200 and first["appliedCount"] == 1
     assert s2 == 200 and retry["duplicate"] is True
     assert stored(dashboard.inventory)["whey"]["quantity"] == 455
+
+    # Permuting checked DOM order after a 500 reload still produces the same canonical shop syncId.
+    shop_runner = f"""
+const vm = require("node:vm");
+const sent = [];
+let checkedOrder = ["whey-isolate", "oats-dry"];
+const elements = new Map();
+const el = (id) => ({{ id, textContent: "", value: id === "week" ? "2" : "", hidden: false, disabled: false,
+  checked: false, replaceChildren() {{}}, setAttribute() {{}}, append() {{}}, dataset: {{}} }});
+const ctx = vm.createContext({{
+  crypto: {{ randomUUID: () => "shop-uuid-" + (sent.length + 1) }},
+  Option: function() {{ return {{}}; }},
+  document: {{
+    getElementById: (id) => (elements.has(id) || elements.set(id, el(id)), elements.get(id)),
+    createElement: () => el(""),
+    querySelectorAll: (sel) => sel === "#lists input:checked" ? checkedOrder.map(value => ({{ value }})) : [],
+  }},
+  fetch: async (path, init) => {{
+    if (path.startsWith("/api/state")) return {{ ok: true, status: 200, json: async () => ({{ inventory: {{ source: "disk", revision: 1 }}, weeks: [2], week: 2, grocery: null, readiness: {{ recipes: [] }} }}) }};
+    const body = JSON.parse(init.body);
+    sent.push(body);
+    if (sent.length === 1) return {{ ok: false, status: 500, statusText: "Error", json: async () => ({{ error: "timeout" }}) }};
+    return {{ ok: true, status: 200, json: async () => ({{ duplicate: true, appliedCount: 0, undoId: "u2" }}) }};
+  }},
+}});
+vm.runInContext({json.dumps(script)}, ctx);
+(async () => {{
+  await elements.get("shop").onclick();
+  checkedOrder = ["oats-dry", "whey-isolate"];
+  await elements.get("shop").onclick();
+  console.log(JSON.stringify(sent));
+}})();
+"""
+    shop_res = subprocess.run(["node", "-e", shop_runner], capture_output=True, text=True, check=True)
+    shop_sent = json.loads(shop_res.stdout)
+    assert len(shop_sent) == 2
+    assert shop_sent[0]["syncId"] == shop_sent[1]["syncId"]
+    assert shop_sent[0]["refs"] == shop_sent[1]["refs"] == ["oats-dry", "whey-isolate"]

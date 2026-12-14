@@ -172,7 +172,7 @@ for (const tab of document.querySelectorAll("nav button")) {
 }
 $("week").onchange = load;
 $("shop").onclick = async () => {
-  const refs = [...document.querySelectorAll("#lists input:checked")].map(box => box.value);
+  const refs = [...new Set([...document.querySelectorAll("#lists input:checked")].map(box => box.value))].sort();
   if (!refs.length) return show("banner", "Check the items you bought first.");
   $("shop").disabled = true;
   const week = Number($("week").value);
