@@ -256,6 +256,23 @@ def compute_day(d, recipes, ING):
     return d["computed"]
 
 
+def validate_week_limits(w, recipes, ING, limits=None) -> list[dict]:
+    """Return configured limit breaches using unrounded totals and leave the week untouched."""
+    limits = limits or CONFIG["limits"]
+    breaches = []
+    for day in w["days"]:
+        computed_day = dict(day)
+        compute_day(computed_day, recipes, ING)
+        for nutrient, (limit, direction) in limits.items():
+            value = computed_day["exact"].get(nutrient)
+            if value is None:
+                continue
+            if (direction == "min" and value < limit) or (direction == "max" and value >= limit):
+                breaches.append({"day": day["day"], "nutrient": nutrient, "value": value,
+                                 "limit": limit, "direction": direction})
+    return breaches
+
+
 def page(title, body, depth, description="", extra_head=""):
     """Wrap body content in the full HTML shell. `depth` = folders below root."""
     up = "../" * depth
@@ -470,8 +487,10 @@ PANTRY = set(CONFIG.get("pantry", [
     "lemon-juice", "vinegar", "mustard-dijon", "cocoa-powder", "honey"]))
 
 
-def week_ingredients(w, recipes):
-    """Grams of each ingredient you must BUY to cook this week.
+def week_ingredients(w, recipes, include_pantry=False):
+    """Grams of each ingredient needed to cook this week.
+
+    Pantry staples are excluded from the public shopping list by default.
 
     This is deliberately not "grams eaten". A recipe with servings > 1 is cooked
     as one pot: scheduling a 4-serving chili on two days still means buying the
@@ -532,7 +551,7 @@ def week_ingredients(w, recipes):
             leftovers[slug] = (r.get("name", slug), spare)
 
     ordered = {ref: g for ref, g in sorted(totals.items(), key=lambda kv: -kv[1])
-               if ref not in PANTRY}
+               if include_pantry or ref not in PANTRY}
     return ordered, leftovers
 
 
@@ -775,18 +794,9 @@ def main():
         for d in ds:
             c = d["computed"]
             flags = ""
-            exact = d.get("exact", c)
-            for nutrient, (limit, direction) in CONFIG["limits"].items():
-                # Compare the unrounded total: a day at 15.951 g satfat displays
-                # as 16.0 and would otherwise fail a [16,"max"] limit it does
-                # not actually breach, sending someone to "fix" a correct portion.
-                v = exact.get(nutrient)
-                if v is None:
-                    continue
-                if direction == "max" and v >= limit:
-                    flags += f"  <-- OVER {limit:,} {nutrient.upper()}"
-                elif direction == "min" and v < limit:
-                    flags += f"  <-- UNDER {limit:,} {nutrient.upper()}"
+            for breach in validate_week_limits({"days": [d]}, recipes, ING):
+                label = "OVER" if breach["direction"] == "max" else "UNDER"
+                flags += f"  <-- {label} {breach['limit']:,} {breach['nutrient'].upper()}"
             if flags:
                 breached.append(f"week {w['week']} {d['day']}:{flags}")
             print(f"    {d['day']}  {c['kcal']:5} kcal  {c['protein']:6.1f} P  "

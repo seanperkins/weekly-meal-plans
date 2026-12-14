@@ -1,0 +1,706 @@
+{
+  "chicken-breast-raw": {
+    "aliases": ["chicken breast", "chicken breasts", "breast fillets", "chicken tenderloins"],
+    "exclude": ["thigh", "thighs", "broth", "stock", "bouillon", "cooked", "grilled", "roasted", "rotisserie", "ready to eat"],
+    "package_grams": 454,
+    "unit_grams": {"pack": 454, "packs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Meat & fish",
+    "default_unit": "packs",
+    "pool_unit": "raw_g",
+    "grams_per_pool_unit": 1.0
+  },
+  "chicken-breast-cooked": {
+    "aliases": ["chicken breast", "chicken breasts", "breast fillets", "chicken tenderloins"],
+    "exclude": ["thigh", "thighs", "broth", "stock", "bouillon"],
+    "package_grams": 454,
+    "unit_grams": {"pack": 454, "packs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Meat & fish",
+    "default_unit": "packs",
+    "pool_unit": "raw_g",
+    "grams_per_pool_unit": 0.74,
+    "cooked_aliases": ["cooked", "grilled", "roasted", "rotisserie", "ready to eat"]
+  },
+  "chicken-thigh-raw": {
+    "aliases": ["chicken thigh", "chicken thighs", "chicken thigh fillets"],
+    "exclude": ["breast", "breasts", "broth", "stock", "bouillon", "cooked", "roasted", "grilled"],
+    "package_grams": 454,
+    "unit_grams": {"pack": 454, "packs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Meat & fish",
+    "default_unit": "packs"
+  },
+  "turkey-93-raw": {
+    "aliases": ["ground turkey", "minced turkey", "turkey mince"],
+    "exclude": ["cooked", "turkey breast", "sausage"],
+    "package_grams": 454,
+    "unit_grams": {"pack": 454, "packs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Meat & fish",
+    "default_unit": "packs"
+  },
+  "salmon-atlantic-raw": {
+    "aliases": ["atlantic salmon", "salmon fillet", "salmon fillets", "salmon"],
+    "exclude": ["trout", "smoked", "canned", "cooked", "lox"],
+    "package_grams": 454,
+    "unit_grams": {"pack": 454, "packs": 454, "fillet": 170, "fillets": 170},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Meat & fish",
+    "default_unit": "packs"
+  },
+  "trout-raw": {
+    "aliases": ["trout", "steelhead"],
+    "exclude": ["smoked", "canned", "cooked"],
+    "package_grams": 454,
+    "unit_grams": {"pack": 454, "packs": 454, "fillet": 170, "fillets": 170},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Meat & fish",
+    "default_unit": "packs"
+  },
+  "tuna-water-drained": {
+    "aliases": ["tuna", "canned tuna", "tuna in water"],
+    "exclude": ["in oil", "olive oil", "steak", "steaks", "fresh", "salad"],
+    "package_grams": 113,
+    "unit_grams": {"can": 113, "cans": 113, "pouch": 74, "pouches": 74},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Meat & fish",
+    "default_unit": "cans"
+  },
+  "egg-whole": {
+    "aliases": ["eggs", "whole egg", "whole eggs", "shell eggs", "large egg", "large eggs", "egg carton", "carton of eggs"],
+    "exclude": ["white", "whites", "powder", "powdered", "substitute", "noodles"],
+    "package_grams": 600,
+    "unit_grams": {"carton": 600, "cartons": 600, "egg": 50, "eggs": 50},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "cartons",
+    "pool_unit": "egg",
+    "grams_per_pool_unit": 50,
+    "pool_units_per_unit": {"carton": 12, "cartons": 12, "egg": 1, "eggs": 1}
+  },
+  "egg-white": {
+    "aliases": ["eggs", "whole egg", "whole eggs", "shell eggs", "large egg", "large eggs", "egg carton", "carton of eggs", "egg white", "egg whites", "liquid egg whites", "liquid egg white", "pasteurized egg whites", "pasteurized egg white"],
+    "exclude": ["powder", "powdered", "substitute", "noodles"],
+    "package_grams": 396,
+    "unit_grams": {"carton": 396, "cartons": 396, "egg": 33, "eggs": 33},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "cartons",
+    "pool_unit": "egg",
+    "grams_per_pool_unit": 33,
+    "pool_units_per_unit": {"carton": 12, "cartons": 12, "egg": 1, "eggs": 1},
+    "liquid_aliases": ["liquid egg whites", "liquid egg white", "pasteurized egg whites", "pasteurized egg white"],
+    "liquid_unit_grams": {"carton": 454, "cartons": 454, "bottle": 454, "bottles": 454}
+  },
+  "cottage-cheese-lowfat": {
+    "aliases": ["cottage cheese"],
+    "exclude": ["full fat", "whole milk"],
+    "package_grams": 454,
+    "unit_grams": {"tub": 454, "tubs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "tubs"
+  },
+  "greek-yogurt-nonfat": {
+    "aliases": ["greek yogurt", "greek yoghurt", "strained yogurt"],
+    "exclude": ["whole milk", "full fat", "5 percent", "vanilla", "sweetened"],
+    "package_grams": 500,
+    "unit_grams": {"tub": 500, "tubs": 500, "cup": 150, "cups": 150},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "tubs"
+  },
+  "soy-milk-unsweetened": {
+    "aliases": ["soy milk", "soymilk", "soy drink"],
+    "exclude": ["sauce", "tamari", "shoyu", "sweetened"],
+    "package_grams": 946,
+    "unit_grams": {"carton": 946, "cartons": 946, "bottle": 946, "bottles": 946},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "cartons"
+  },
+  "whey-isolate": {
+    "aliases": ["whey protein isolate", "whey isolate"],
+    "exclude": ["concentrate", "blend"],
+    "package_grams": 907,
+    "unit_grams": {"tub": 907, "tubs": 907, "bag": 907, "bags": 907},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Baking",
+    "default_unit": "tubs"
+  },
+  "paneer": {
+    "aliases": ["paneer"],
+    "exclude": ["masala", "palak paneer", "saag paneer"],
+    "package_grams": 227,
+    "unit_grams": {"pack": 227, "packs": 227, "block": 227, "blocks": 227},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "packs"
+  },
+  "tofu-extra-firm": {
+    "aliases": ["extra firm tofu", "tofu extra firm", "super firm tofu"],
+    "exclude": ["silken", "soft"],
+    "package_grams": 396,
+    "unit_grams": {"pack": 396, "packs": 396, "block": 396, "blocks": 396},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Dairy, eggs & alternatives",
+    "default_unit": "packs"
+  },
+  "edamame-shelled": {
+    "aliases": ["edamame", "green soybeans"],
+    "exclude": ["pods", "in pod", "unshelled"],
+    "package_grams": 340,
+    "unit_grams": {"bag": 340, "bags": 340, "pack": 340, "packs": 340},
+    "consumable_mode": "discrete",
+    "default_location": "Freezer",
+    "default_category": "Beans & legumes",
+    "default_unit": "bags"
+  },
+  "lentils-cooked": {
+    "aliases": ["cooked lentils", "steamed lentils", "ready to eat lentils", "canned lentils", "lentils"],
+    "exclude": ["dry", "dried", "uncooked", "soup"],
+    "package_grams": 240,
+    "unit_grams": {"can": 240, "cans": 240, "pouch": 250, "pouches": 250},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Beans & legumes",
+    "default_unit": "cans"
+  },
+  "chickpeas-canned": {
+    "aliases": ["chickpeas", "chick peas", "garbanzo beans", "garbanzos"],
+    "exclude": ["dry", "dried", "uncooked", "flour", "pasta"],
+    "package_grams": 240,
+    "unit_grams": {"can": 240, "cans": 240, "jar": 240, "jars": 240},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Beans & legumes",
+    "default_unit": "cans"
+  },
+  "black-beans-canned": {
+    "aliases": ["black beans"],
+    "exclude": ["dry", "dried", "uncooked", "soybeans", "sauce"],
+    "package_grams": 240,
+    "unit_grams": {"can": 240, "cans": 240, "jar": 240, "jars": 240},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Beans & legumes",
+    "default_unit": "cans"
+  },
+  "cannellini-canned": {
+    "aliases": ["cannellini", "cannellini beans", "white kidney beans"],
+    "exclude": ["dry", "dried", "uncooked"],
+    "package_grams": 240,
+    "unit_grams": {"can": 240, "cans": 240, "jar": 240, "jars": 240},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Beans & legumes",
+    "default_unit": "cans"
+  },
+  "oats-dry": {
+    "aliases": ["rolled oats", "old fashioned oats", "quick oats", "oats", "oatmeal"],
+    "exclude": ["milk", "oat flour", "cooked"],
+    "package_grams": 510,
+    "unit_grams": {"bag": 510, "bags": 510, "box": 510, "boxes": 510, "canister": 510, "canisters": 510},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Grains & pasta",
+    "default_unit": "bags"
+  },
+  "barley-cooked": {
+    "aliases": ["cooked barley", "pearled barley", "pearl barley", "barley"],
+    "exclude": ["malt", "flour", "dry", "dried", "uncooked", "barley flour"],
+    "package_grams": 250,
+    "unit_grams": {"pouch": 250, "pouches": 250, "pack": 250, "packs": 250},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Grains & pasta",
+    "default_unit": "pouches"
+  },
+  "quinoa-cooked": {
+    "aliases": ["quinoa", "cooked quinoa"],
+    "exclude": ["flour", "flakes", "pasta", "dry", "dried", "uncooked", "quinoa flour"],
+    "package_grams": 250,
+    "unit_grams": {"pouch": 250, "pouches": 250, "pack": 250, "packs": 250},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Grains & pasta",
+    "default_unit": "pouches"
+  },
+  "brown-rice-cooked": {
+    "aliases": ["brown rice", "whole grain rice"],
+    "exclude": ["flour", "noodles", "cakes", "syrup", "vinegar", "dry", "dried", "uncooked", "brown rice flour"],
+    "package_grams": 250,
+    "unit_grams": {"pouch": 250, "pouches": 250, "pack": 250, "packs": 250},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Grains & pasta",
+    "default_unit": "pouches"
+  },
+  "bread-sprouted": {
+    "aliases": ["sprouted grain bread", "sprouted wheat bread", "sprouted bread", "sprouted whole grain bread"],
+    "exclude": ["breadcrumbs", "crumbs"],
+    "package_grams": 567,
+    "unit_grams": {"loaf": 567, "loaves": 567, "bag": 567, "bags": 567, "slice": 34, "slices": 34},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Bread",
+    "default_unit": "loaves"
+  },
+  "bulgur-cooked": {
+    "aliases": ["bulgur", "bulghur", "bulgur wheat"],
+    "exclude": ["flour", "dry", "dried", "uncooked", "bulgur flour"],
+    "package_grams": 250,
+    "unit_grams": {"pouch": 250, "pouches": 250, "pack": 250, "packs": 250},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Grains & pasta",
+    "default_unit": "pouches"
+  },
+  "spinach-raw": {
+    "aliases": ["spinach", "baby spinach"],
+    "exclude": ["dip", "canned", "cooked"],
+    "package_grams": 142,
+    "unit_grams": {"bag": 142, "bags": 142, "bunch": 280, "bunches": 280},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "bags"
+  },
+  "kale-raw": {
+    "aliases": ["kale", "baby kale"],
+    "exclude": ["chips", "powder"],
+    "package_grams": 200,
+    "unit_grams": {"bunch": 200, "bunches": 200, "bag": 227, "bags": 227},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "bunches"
+  },
+  "romaine-raw": {
+    "aliases": ["romaine", "romaine lettuce", "cos lettuce"],
+    "exclude": ["salad kit"],
+    "package_grams": 300,
+    "unit_grams": {"head": 300, "heads": 300, "bag": 255, "bags": 255},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "heads"
+  },
+  "broccoli-raw": {
+    "aliases": ["broccoli", "broccoli florets"],
+    "exclude": ["soup", "broccoli rabe"],
+    "package_grams": 350,
+    "unit_grams": {"head": 350, "heads": 350, "bag": 340, "bags": 340, "bunch": 350, "bunches": 350},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "heads"
+  },
+  "brussels-raw": {
+    "aliases": ["brussels sprouts", "brussel sprouts"],
+    "exclude": ["cooked"],
+    "package_grams": 454,
+    "unit_grams": {"bag": 454, "bags": 454, "pack": 454, "packs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "bags"
+  },
+  "sweet-potato-raw": {
+    "aliases": ["sweet potato", "sweet potatoes"],
+    "exclude": ["chips", "fries", "puree"],
+    "package_grams": 150,
+    "unit_grams": {"potato": 150, "potatoes": 150, "each": 150, "bag": 1360, "bags": 1360},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Produce",
+    "default_unit": "potatoes"
+  },
+  "cherry-tomatoes": {
+    "aliases": ["cherry tomatoes", "cherry tomato", "grape tomatoes", "grape tomato"],
+    "exclude": ["canned", "diced", "crushed", "paste", "sauce", "soup", "ketchup"],
+    "package_grams": 283,
+    "unit_grams": {"pack": 283, "packs": 283, "pint": 283, "pints": 283, "punnet": 283, "punnets": 283},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "packs"
+  },
+  "cucumber": {
+    "aliases": ["cucumber", "cucumbers"],
+    "exclude": ["pickled", "pickles"],
+    "package_grams": 200,
+    "unit_grams": {"cucumber": 200, "cucumbers": 200, "each": 200},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "cucumbers"
+  },
+  "onion": {
+    "aliases": ["onion", "onions", "yellow onion", "white onion"],
+    "exclude": ["red onion", "red onions", "green onion", "green onions", "spring onion", "spring onions", "powder", "flakes", "pickled", "dried"],
+    "package_grams": 150,
+    "unit_grams": {"onion": 150, "onions": 150, "each": 150, "bag": 907, "bags": 907},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Produce",
+    "default_unit": "onions"
+  },
+  "red-onion": {
+    "aliases": ["red onion", "red onions", "purple onion", "purple onions"],
+    "exclude": ["powder", "pickled", "dried"],
+    "package_grams": 150,
+    "unit_grams": {"onion": 150, "onions": 150, "each": 150, "bag": 907, "bags": 907},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Produce",
+    "default_unit": "onions"
+  },
+  "avocado": {
+    "aliases": ["avocado", "avocados"],
+    "exclude": ["oil", "spread", "dressing"],
+    "package_grams": 150,
+    "unit_grams": {"avocado": 150, "avocados": 150, "each": 150, "bag": 600, "bags": 600},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "avocados"
+  },
+  "tomatoes-crushed": {
+    "aliases": ["crushed tomatoes", "whole peeled tomatoes", "diced tomatoes", "canned tomatoes"],
+    "exclude": ["cherry", "grape", "paste", "sauce", "soup", "ketchup"],
+    "package_grams": 411,
+    "unit_grams": {"can": 411, "cans": 411, "carton": 411, "cartons": 411, "jar": 411, "jars": 411},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Canned vegetables",
+    "default_unit": "cans"
+  },
+  "berries-mixed": {
+    "aliases": ["mixed berries", "berry medley", "berry blend", "mixed berry blend"],
+    "exclude": ["jam", "preserves", "syrup", "juice"],
+    "package_grams": 340,
+    "unit_grams": {"bag": 340, "bags": 340, "box": 340, "boxes": 340, "pack": 340, "packs": 340},
+    "consumable_mode": "discrete",
+    "default_location": "Freezer",
+    "default_category": "Produce",
+    "default_unit": "bags"
+  },
+  "apple": {
+    "aliases": ["apple", "apples"],
+    "exclude": ["vinegar", "sauce", "applesauce", "juice", "cider", "pie", "dried"],
+    "package_grams": 182,
+    "unit_grams": {"apple": 182, "apples": 182, "each": 182, "bag": 1360, "bags": 1360},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "apples"
+  },
+  "garlic": {
+    "aliases": ["garlic"],
+    "exclude": ["powder", "salt", "oil", "vinegar", "paste", "dried"],
+    "package_grams": 40,
+    "unit_grams": {"head": 40, "heads": 40, "bulb": 40, "bulbs": 40, "clove": 3, "cloves": 3, "bag": 150, "bags": 150},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Produce",
+    "default_unit": "heads"
+  },
+  "ginger": {
+    "aliases": ["ginger", "ginger root"],
+    "exclude": ["ale", "powder", "tea", "paste", "dried", "pickled"],
+    "package_grams": 100,
+    "unit_grams": {"root": 100, "roots": 100, "each": 100, "piece": 100, "pieces": 100},
+    "consumable_mode": "staple",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "roots"
+  },
+  "capers": {
+    "aliases": ["capers", "nonpareil capers"],
+    "exclude": ["caper berries"],
+    "package_grams": 60,
+    "unit_grams": {"jar": 60, "jars": 60},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Sauces & condiments",
+    "default_unit": "jars"
+  },
+  "olive-oil": {
+    "aliases": ["olive oil", "extra virgin olive oil", "evoo"],
+    "exclude": ["sesame", "neutral", "canola", "vegetable", "avocado"],
+    "package_grams": 455,
+    "unit_grams": {"bottle": 455, "bottles": 455, "tin": 500, "tins": 500},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Oils & vinegars",
+    "default_unit": "bottles"
+  },
+  "neutral-oil": {
+    "aliases": ["neutral oil", "canola oil", "rapeseed oil", "vegetable oil", "sunflower oil", "grapeseed oil", "avocado oil", "safflower oil"],
+    "exclude": ["olive", "sesame", "evoo"],
+    "package_grams": 455,
+    "unit_grams": {"bottle": 455, "bottles": 455, "tin": 500, "tins": 500},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Oils & vinegars",
+    "default_unit": "bottles"
+  },
+  "sesame-oil": {
+    "aliases": ["sesame oil", "toasted sesame oil"],
+    "exclude": ["olive", "neutral", "canola", "vegetable", "evoo"],
+    "package_grams": 150,
+    "unit_grams": {"bottle": 150, "bottles": 150},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Oils & vinegars",
+    "default_unit": "bottles"
+  },
+  "ghee": {
+    "aliases": ["ghee", "clarified butter"],
+    "exclude": [],
+    "package_grams": 227,
+    "unit_grams": {"jar": 227, "jars": 227, "tub": 227, "tubs": 227},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Oils & vinegars",
+    "default_unit": "jars"
+  },
+  "tahini": {
+    "aliases": ["tahini", "sesame paste"],
+    "exclude": ["dressing"],
+    "package_grams": 340,
+    "unit_grams": {"jar": 340, "jars": 340, "tub": 340, "tubs": 340},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Spreads",
+    "default_unit": "jars"
+  },
+  "peanut-butter": {
+    "aliases": ["peanut butter", "natural peanut butter"],
+    "exclude": ["powder", "powdered", "pb2", "pbfit", "cups", "cookies"],
+    "package_grams": 454,
+    "unit_grams": {"jar": 454, "jars": 454, "tub": 454, "tubs": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Spreads",
+    "default_unit": "jars"
+  },
+  "pb-powdered": {
+    "aliases": ["powdered peanut butter", "peanut butter powder", "peanut powder", "pb2", "pbfit"],
+    "exclude": [],
+    "package_grams": 184,
+    "unit_grams": {"jar": 184, "jars": 184, "tub": 184, "tubs": 184, "bag": 184, "bags": 184},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Spreads",
+    "default_unit": "jars"
+  },
+  "walnuts": {
+    "aliases": ["walnuts", "walnut halves", "walnut pieces"],
+    "exclude": ["oil", "butter"],
+    "package_grams": 227,
+    "unit_grams": {"bag": 227, "bags": 227, "pack": 227, "packs": 227},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Nuts & seeds",
+    "default_unit": "bags"
+  },
+  "cashews-raw": {
+    "aliases": ["cashews", "cashew nuts"],
+    "exclude": ["roasted", "butter", "milk"],
+    "package_grams": 227,
+    "unit_grams": {"bag": 227, "bags": 227, "pack": 227, "packs": 227},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Nuts & seeds",
+    "default_unit": "bags"
+  },
+  "almonds": {
+    "aliases": ["almonds", "almond pieces", "slivered almonds"],
+    "exclude": ["milk", "butter", "flour", "oil", "extract"],
+    "package_grams": 227,
+    "unit_grams": {"bag": 227, "bags": 227, "pack": 227, "packs": 227},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Nuts & seeds",
+    "default_unit": "bags"
+  },
+  "pumpkin-seeds": {
+    "aliases": ["pumpkin seeds", "pepitas"],
+    "exclude": ["oil"],
+    "package_grams": 227,
+    "unit_grams": {"bag": 227, "bags": 227, "pack": 227, "packs": 227},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Nuts & seeds",
+    "default_unit": "bags"
+  },
+  "flaxseed-ground": {
+    "aliases": ["ground flaxseed", "ground flax seed", "flax meal", "flaxseed meal", "milled flaxseed"],
+    "exclude": ["oil", "whole"],
+    "package_grams": 454,
+    "unit_grams": {"bag": 454, "bags": 454, "box": 454, "boxes": 454},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Nuts & seeds",
+    "default_unit": "bags"
+  },
+  "chia-seeds": {
+    "aliases": ["chia seeds", "chia seed"],
+    "exclude": ["pudding", "drink"],
+    "package_grams": 340,
+    "unit_grams": {"bag": 340, "bags": 340, "pack": 340, "packs": 340},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Nuts & seeds",
+    "default_unit": "bags"
+  },
+  "honey": {
+    "aliases": ["honey"],
+    "exclude": ["mustard", "roasted", "cereal"],
+    "package_grams": 340,
+    "unit_grams": {"jar": 340, "jars": 340, "bottle": 340, "bottles": 340},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Spreads",
+    "default_unit": "jars"
+  },
+  "cocoa-powder": {
+    "aliases": ["cocoa powder", "cacao powder", "unsweetened cocoa", "baking cocoa"],
+    "exclude": ["hot cocoa mix", "hot chocolate"],
+    "package_grams": 227,
+    "unit_grams": {"tub": 227, "tubs": 227, "can": 227, "cans": 227, "bag": 227, "bags": 227},
+    "consumable_mode": "staple",
+    "default_location": "Cupboards",
+    "default_category": "Baking",
+    "default_unit": "tubs"
+  },
+  "chicken-broth": {
+    "aliases": ["chicken broth", "chicken stock", "chicken bone broth", "bone broth chicken"],
+    "exclude": ["bouillon", "powder"],
+    "package_grams": 946,
+    "unit_grams": {"carton": 946, "cartons": 946, "can": 411, "cans": 411},
+    "consumable_mode": "discrete",
+    "default_location": "Pantry",
+    "default_category": "Soups & broth",
+    "default_unit": "cartons"
+  },
+  "cornstarch": {
+    "aliases": ["cornstarch", "corn starch"],
+    "exclude": [],
+    "package_grams": 454,
+    "unit_grams": {"box": 454, "boxes": 454, "tub": 454, "tubs": 454},
+    "consumable_mode": "staple",
+    "default_location": "Cupboards",
+    "default_category": "Baking",
+    "default_unit": "boxes"
+  },
+  "spices-dry": {
+    "aliases": ["dried spices", "spice blend", "chili powder", "cumin", "cumin seeds", "coriander", "paprika", "turmeric", "cinnamon", "oregano"],
+    "exclude": ["salt", "kosher salt", "sea salt", "table salt"],
+    "package_grams": 45,
+    "unit_grams": {"jar": 45, "jars": 45, "bottle": 45, "bottles": 45, "tin": 45, "tins": 45, "bag": 45, "bags": 45},
+    "consumable_mode": "staple",
+    "default_location": "Cupboards",
+    "default_category": "Spices & seasonings",
+    "default_unit": "jars",
+    "match_categories": ["Spices & seasonings", "Herbs & spices"]
+  },
+  "salt-added": {
+    "aliases": ["salt", "kosher salt", "sea salt", "table salt", "iodized salt"],
+    "exclude": ["seasoning", "seasoned", "garlic", "celery", "low sodium", "no salt", "salt free"],
+    "package_grams": 454,
+    "unit_grams": {"box": 454, "boxes": 454, "jar": 454, "jars": 454, "bag": 454, "bags": 454},
+    "consumable_mode": "staple",
+    "default_location": "Cupboards",
+    "default_category": "Spices & seasonings",
+    "default_unit": "boxes"
+  },
+  "lemon-juice": {
+    "aliases": ["lemon juice"],
+    "exclude": ["lemonade"],
+    "package_grams": 125,
+    "unit_grams": {"bottle": 125, "bottles": 125},
+    "consumable_mode": "staple",
+    "default_location": "Fridge",
+    "default_category": "Sauces & condiments",
+    "default_unit": "bottles"
+  },
+  "vinegar": {
+    "aliases": ["vinegar", "apple cider vinegar", "balsamic vinegar", "red wine vinegar", "white wine vinegar", "distilled vinegar"],
+    "exclude": ["rice", "rice wine", "sauce", "dressing", "chips"],
+    "package_grams": 473,
+    "unit_grams": {"bottle": 473, "bottles": 473, "jar": 473, "jars": 473},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Oils & vinegars",
+    "default_unit": "bottles"
+  },
+  "rice-vinegar": {
+    "aliases": ["rice vinegar", "rice wine vinegar"],
+    "exclude": ["balsamic", "apple cider", "red wine vinegar", "seasoned"],
+    "package_grams": 355,
+    "unit_grams": {"bottle": 355, "bottles": 355},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Oils & vinegars",
+    "default_unit": "bottles"
+  },
+  "soy-sauce-low-sodium": {
+    "aliases": ["soy sauce", "soya sauce", "tamari", "shoyu"],
+    "exclude": ["milk", "sweet soy", "teriyaki"],
+    "package_grams": 296,
+    "unit_grams": {"bottle": 296, "bottles": 296},
+    "consumable_mode": "staple",
+    "default_location": "Pantry",
+    "default_category": "Sauces & condiments",
+    "default_unit": "bottles"
+  },
+  "miso-white": {
+    "aliases": ["white miso", "shiro miso", "miso paste"],
+    "exclude": ["red miso", "aka miso", "soup"],
+    "package_grams": 300,
+    "unit_grams": {"tub": 300, "tubs": 300, "jar": 300, "jars": 300, "pack": 300, "packs": 300},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Sauces & condiments",
+    "default_unit": "tubs"
+  },
+  "mustard-dijon": {
+    "aliases": ["dijon mustard", "dijon"],
+    "exclude": ["honey", "dressing", "powder"],
+    "package_grams": 215,
+    "unit_grams": {"jar": 215, "jars": 215, "bottle": 215, "bottles": 215},
+    "consumable_mode": "staple",
+    "default_location": "Fridge",
+    "default_category": "Sauces & condiments",
+    "default_unit": "jars"
+  },
+  "parsley": {
+    "aliases": ["parsley", "flat leaf parsley", "italian parsley", "curly parsley"],
+    "exclude": ["dried", "flakes"],
+    "package_grams": 60,
+    "unit_grams": {"bunch": 60, "bunches": 60, "bag": 60, "bags": 60},
+    "consumable_mode": "discrete",
+    "default_location": "Fridge",
+    "default_category": "Produce",
+    "default_unit": "bunches"
+  }
+}
